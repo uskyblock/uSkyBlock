@@ -135,6 +135,7 @@ public class WorldManagerTest {
         String joined = String.join("\n", lines);
         assertThat(joined, containsString("skyworld"));
         assertThat(joined, containsString("worlds:"));
+        assertThat(joined, containsString("world-generators:"));
         assertThat(joined, containsString("generator: uSkyBlock"));
         assertThat(joined, containsString("/usb chunk regen"));
     }

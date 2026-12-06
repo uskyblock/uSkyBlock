@@ -406,7 +406,17 @@ printf '%s\n' \
   'simulation-distance=4' \
   'enable-status=true' \
   > "${SERVER_DIRECTORY}/server.properties"
-printf '%s\n' 'worlds:' '  skyworld:' '    generator: uSkyBlock' > "${SERVER_DIRECTORY}/bukkit.yml"
+# Paper 26.4 merges bukkit.yml into config/paper-global.yml: it converts the file at the first start and removes
+# it. There the harness leaves the generator mapping to uSkyBlock, so the generator-mapping scenario sees uSkyBlock
+# write it where Paper reads it. Everywhere else the harness writes it into bukkit.yml, as before.
+merges_bukkit_yml() {
+  [[ "${PLATFORM}" == paper ]] || return 1
+  local version="${MINECRAFT_VERSION%%-*}"   # 26.4-rc-1 -> 26.4
+  [[ "$(printf '%s\n%s\n' 26.4 "${version}" | sort -V | head -n1)" == 26.4 ]]
+}
+if ! merges_bukkit_yml; then
+  printf '%s\n' 'worlds:' '  skyworld:' '    generator: uSkyBlock' > "${SERVER_DIRECTORY}/bukkit.yml"
+fi
 printf '%s\n' 'enabled: false' > "${SERVER_DIRECTORY}/plugins/bStats/config.yml"
 touch "${RESULTS_DIRECTORY}/fixture-revision-${FIXTURE_REVISION}"
 

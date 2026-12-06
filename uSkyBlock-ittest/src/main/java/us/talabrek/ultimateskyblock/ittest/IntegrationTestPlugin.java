@@ -22,6 +22,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.RespawnAnchor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -63,12 +64,15 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class IntegrationTestPlugin extends JavaPlugin implements Listener {
     static final String PLAYER_NAME = "UsbItPlayer";
@@ -97,6 +101,7 @@ public final class IntegrationTestPlugin extends JavaPlugin implements Listener 
     private final AtomicBoolean running = new AtomicBoolean();
     private final ScenarioLogCapture logCapture = new ScenarioLogCapture();
     private final RepairDoneLog repairDoneLog = new RepairDoneLog();
+    private final GeneratorRegistrationLog generatorRegistrationLog = new GeneratorRegistrationLog();
     /** The island region repair's marker, once the fresh phase has left the repair its work for the restart. */
     private Path repairMarkerToDelete;
 
@@ -105,12 +110,14 @@ public final class IntegrationTestPlugin extends JavaPlugin implements Listener 
         Bukkit.getPluginManager().registerEvents(this, this);
         Logger.getLogger("").addHandler(logCapture);
         Logger.getLogger("").addHandler(repairDoneLog);
+        Logger.getLogger("").addHandler(generatorRegistrationLog);
     }
 
     @Override
     public void onDisable() {
         Logger.getLogger("").removeHandler(logCapture);
         Logger.getLogger("").removeHandler(repairDoneLog);
+        Logger.getLogger("").removeHandler(generatorRegistrationLog);
         deleteRepairMarker();
     }
 
@@ -185,6 +192,7 @@ public final class IntegrationTestPlugin extends JavaPlugin implements Listener 
             this.writer = new AtomicVerdictWriter(resultDirectory.resolve(phase + ".jsonl"));
             scenarios.add(new ScenarioDefinition("harness-canary", Verdict.Category.HARNESS_ERROR, this::canary));
             scenarios.add(new ScenarioDefinition("message-delivery", Verdict.Category.PLUGIN_FAIL, this::messageDelivery));
+            scenarios.add(new ScenarioDefinition("generator-mapping", Verdict.Category.PLUGIN_FAIL, this::generatorMapping));
             if (phase.equals("fresh")) {
                 scenarios.add(new ScenarioDefinition("initial-setup", Verdict.Category.DEPENDENCY_FAIL, this::initialSetup));
                 scenarios.add(new ScenarioDefinition("create-island", Verdict.Category.PLUGIN_FAIL, this::createIsland));
@@ -274,6 +282,44 @@ public final class IntegrationTestPlugin extends JavaPlugin implements Listener 
                 check(Files.exists(resultDirectory.resolve("fixture-revision-" + expectedRevision)), "fixture revision marker is missing");
                 scenario.pass("dependencies, services, generator, configuration, challenge, and schematic are ready");
             }, "uSkyBlock did not complete initialization before the deadline");
+        }
+
+        /**
+         * The server config must map both island worlds to the uSkyBlock generator, which a server whose default world
+         * is the skyblock world needs to load it void. At the first start uSkyBlock registers what is missing: on Paper
+         * 26.4 and newer the harness writes no mapping, so all of it, in config/paper-global.yml. At the restart the
+         * mapping must still be there without uSkyBlock registering it again - on Paper 26.4, after Paper's own
+         * rewrite of paper-global.yml at startup.
+         */
+        private void generatorMapping(Scenario scenario) {
+            scenario.await(() -> coreReady() && generatorMappingsPresent(), SETUP_TIMEOUT, () -> {
+                if (phase.equals("restart")) {
+                    List<String> registered = generatorRegistrationLog.worlds();
+                    check(registered.isEmpty(), "the mapping did not survive the restart; uSkyBlock registered it again for "
+                        + registered + " in " + generatorConfig());
+                }
+                scenario.pass("generator mapping for " + String.join(", ", skyWorldNames()) + " in " + generatorConfig());
+            }, "no uSkyBlock generator mapping for " + skyWorldNames() + " in " + generatorConfig());
+        }
+
+        private List<String> skyWorldNames() {
+            String sky = requireUsb().getRuntimeConfigs().current().general().worldName();
+            return requireUsb().getRuntimeConfigs().current().nether().enabled() ? List.of(sky, sky + "_nether") : List.of(sky);
+        }
+
+        // Both files resolve against the server's working directory, as they do for uSkyBlock.
+        private Path generatorConfig() {
+            Path bukkitYml = Path.of("bukkit.yml");
+            return Files.exists(bukkitYml) ? bukkitYml : Path.of("config", "paper-global.yml");
+        }
+
+        private boolean generatorMappingsPresent() {
+            Path config = generatorConfig();
+            if (!Files.exists(config)) return false;
+            String section = config.getFileName().toString().equals("bukkit.yml") ? "worlds" : "world-generators";
+            YamlConfiguration yaml = YamlConfiguration.loadConfiguration(config.toFile());
+            return skyWorldNames().stream()
+                .allMatch(name -> "uSkyBlock".equals(yaml.getString(section + "." + name + ".generator")));
         }
 
         private boolean coreReady() {
@@ -867,6 +913,28 @@ public final class IntegrationTestPlugin extends JavaPlugin implements Listener 
                 if (record.getThrown() != null) detail += " (" + record.getThrown().getClass().getName() + ")";
                 records.add(VerdictCodec.sanitize(detail));
             }
+        }
+
+        @Override public void flush() { }
+        @Override public void close() { }
+    }
+
+    /**
+     * Notes the worlds uSkyBlock registers its generator for in the server config, from its log.
+     */
+    private static final class GeneratorRegistrationLog extends Handler {
+        private static final Pattern REGISTERED = Pattern.compile("Registered generator 'uSkyBlock' for world '([^']+)'.*");
+        private final List<String> worlds = new CopyOnWriteArrayList<>();
+
+        List<String> worlds() {
+            return List.copyOf(worlds);
+        }
+
+        @Override
+        public void publish(LogRecord record) {
+            if (record == null || record.getMessage() == null) return;
+            Matcher matcher = REGISTERED.matcher(record.getMessage());
+            if (matcher.matches()) worlds.add(matcher.group(1));
         }
 
         @Override public void flush() { }

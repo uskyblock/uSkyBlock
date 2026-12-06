@@ -35,30 +35,48 @@ without it, new chunks generate regular vanilla terrain instead of void.
 
 Most setups need no extra configuration. Two setups do:
 
-### The bukkit.yml generator mapping
+### Skyblock world as the default world
 
-uSkyBlock registers its generator in the server's `bukkit.yml` automatically when it sets
-up its worlds:
+If `level-name` in `server.properties` is the skyblock world, the server loads it, and its
+nether, before any plugin can attach a generator. The server then needs a generator mapping
+in its own configuration. uSkyBlock adds it automatically when it sets up its worlds. Where
+it goes depends on the server:
 
-```yaml
-worlds:
-  skyworld:
-    generator: uSkyBlock
-  skyworld_nether:
-    generator: uSkyBlock
-```
+- **Spigot, and Paper up to 26.3:** `bukkit.yml`
 
-This entry is the only mechanism the server consults on *every* load path — including when
-the skyblock world is the default world (`level-name` in `server.properties`), which loads
-before any plugin can attach a generator. uSkyBlock only adds missing entries; it never
-overwrites a generator you configured yourself. If your `bukkit.yml` is not writable
-(read-only container images, managed hosting), add the entry above manually — adjust the
-world names if you changed `worldName`.
+    ```yaml
+    worlds:
+      skyworld:
+        generator: uSkyBlock
+      skyworld_nether:
+        generator: uSkyBlock
+    ```
 
-Note for default-world setups: the entry takes effect at the *next* start, so the very
-first start of a brand-new setup with `level-name` pointing at the skyblock world will
-still log the generator warning once — restart and the warning goes away; chunks generated
-during that first start keep their vanilla terrain (see recovery below).
+- **Paper 26.4 and newer:** Paper merges `bukkit.yml` into its own configuration. At the
+  first start it converts the file and removes it, and reads the mapping from
+  `config/paper-global.yml` instead. Entries that were in `bukkit.yml` are carried over.
+
+    ```yaml
+    world-generators:
+      skyworld:
+        generator: uSkyBlock
+      skyworld_nether:
+        generator: uSkyBlock
+    ```
+
+uSkyBlock writes to `bukkit.yml` while it exists, otherwise to `config/paper-global.yml`. It
+only adds missing entries; it never overwrites a generator you configured yourself. If the
+file is not writable (read-only container images, managed hosting), or you moved it with
+`--bukkit-settings` or `--paper-settings-directory`, add the entry above manually — adjust
+the world names if you changed `worldName`.
+
+The entry takes effect at the *next* start, so the very first start of a brand-new setup with
+`level-name` pointing at the skyblock world will still log the generator warning once —
+restart and the warning goes away; chunks generated during that first start keep their
+vanilla terrain (see recovery below).
+
+When the skyblock world is not the default world, uSkyBlock creates it with its generator
+itself, and the mapping is not needed.
 
 ### Multiverse
 
@@ -105,7 +123,8 @@ only offers a version that runs on your server's Minecraft version and platform 
 is announced on its own line with the Minecraft version it needs, whether it runs on your server or not.
 
 - `/usb update` downloads the newest version, checks its hash, and places it in the server's update folder
-  (`plugins/update/` by default, `settings.update-folder` in `bukkit.yml`) under the name of the running JAR. The
+  (`plugins/update/` by default; `settings.update-folder` in `bukkit.yml`, or `misc.update-folder` in
+  `config/paper-global.yml` on Paper 26.4 and newer) under the name of the running JAR. The
   server swaps it in at the next restart. A new major version asks for confirmation first, since it changes your data
   and config at its first start: back up before you confirm. A version that doesn't run on your server is refused.
 - Players with `usb.admin.update` are told when they join that an update is available or staged, and that a new

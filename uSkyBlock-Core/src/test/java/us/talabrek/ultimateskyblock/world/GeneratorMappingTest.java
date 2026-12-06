@@ -21,23 +21,25 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-public class BukkitYmlGeneratorMappingTest {
+public class GeneratorMappingTest {
 
     @TempDir
     Path tempDir;
 
     private Path bukkitYml;
-    private BukkitYmlGeneratorMapping mapping;
+    private Path paperGlobalYml;
+    private GeneratorMapping mapping;
     private TestLogHandler logHandler;
 
     @BeforeEach
     public void setUp() {
         bukkitYml = tempDir.resolve("bukkit.yml");
+        paperGlobalYml = tempDir.resolve("config").resolve("paper-global.yml");
         logHandler = new TestLogHandler();
         Logger logger = Logger.getAnonymousLogger();
         logger.setUseParentHandlers(false);
         logger.addHandler(logHandler);
-        mapping = new BukkitYmlGeneratorMapping(bukkitYml, logger);
+        mapping = new GeneratorMapping(bukkitYml, paperGlobalYml, logger);
     }
 
     @Test
@@ -108,11 +110,101 @@ public class BukkitYmlGeneratorMappingTest {
     }
 
     @Test
-    public void missingFileIsSkippedWithWarning() {
+    public void missingFilesAreSkippedWithWarning() {
         mapping.ensureMapping("skyworld");
 
         assertFalse(Files.exists(bukkitYml));
+        assertFalse(Files.exists(paperGlobalYml));
         assertThat(logHandler.warnings(), containsString("bukkit.yml"));
+        assertThat(logHandler.warnings(), containsString("paper-global.yml"));
+    }
+
+    // Paper 26.4 converts bukkit.yml into config/paper-global.yml at the first start and removes it.
+    @Test
+    public void addsMappingToPaperGlobalWhenBukkitYmlIsGone() throws IOException {
+        writePaperGlobal("""
+            # This is the global configuration file for Paper.
+            _version: 32
+            misc:
+              update-folder: update
+            world-generators: {}
+            """);
+
+        mapping.ensureMapping("skyworld");
+        mapping.ensureMapping("skyworld_nether");
+
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(paperGlobalYml.toFile());
+        assertThat(config.getString("world-generators.skyworld.generator"), is("uSkyBlock"));
+        assertThat(config.getString("world-generators.skyworld_nether.generator"), is("uSkyBlock"));
+        assertThat(config.getInt("_version"), is(32));
+        assertThat(config.getString("misc.update-folder"), is("update"));
+        assertThat(Files.readString(paperGlobalYml), containsString("# This is the global configuration file for Paper."));
+        assertFalse(Files.exists(bukkitYml));
+    }
+
+    @Test
+    public void addsMappingToPaperGlobalWithoutGeneratorSection() throws IOException {
+        writePaperGlobal("""
+            _version: 32
+            """);
+
+        mapping.ensureMapping("skyworld");
+
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(paperGlobalYml.toFile());
+        assertThat(config.getString("world-generators.skyworld.generator"), is("uSkyBlock"));
+    }
+
+    @Test
+    public void prefersBukkitYmlWhileItExists() throws IOException {
+        Files.writeString(bukkitYml, """
+            settings:
+              shutdown-message: Server closed
+            """);
+        String paperGlobal = """
+            _version: 31
+            """;
+        writePaperGlobal(paperGlobal);
+
+        mapping.ensureMapping("skyworld");
+
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(bukkitYml.toFile());
+        assertThat(config.getString("worlds.skyworld.generator"), is("uSkyBlock"));
+        assertThat(Files.readString(paperGlobalYml), is(paperGlobal));
+    }
+
+    @Test
+    public void leavesForeignGeneratorInPaperGlobalUntouched() throws IOException {
+        writePaperGlobal("""
+            world-generators:
+              skyworld:
+                generator: VoidGen
+            """);
+
+        mapping.ensureMapping("skyworld");
+
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(paperGlobalYml.toFile());
+        assertThat(config.getString("world-generators.skyworld.generator"), is("VoidGen"));
+        assertThat(logHandler.warnings(), containsString("paper-global.yml"));
+        assertThat(logHandler.warnings(), containsString("VoidGen"));
+    }
+
+    @Test
+    public void keepsMatchingPaperGlobalMappingWithoutRewrite() throws IOException {
+        String content = """
+            world-generators:
+              skyworld:
+                generator: uSkyBlock
+            """;
+        writePaperGlobal(content);
+
+        mapping.ensureMapping("skyworld");
+
+        assertThat(Files.readString(paperGlobalYml), is(content));
+    }
+
+    private void writePaperGlobal(String content) throws IOException {
+        Files.createDirectories(paperGlobalYml.getParent());
+        Files.writeString(paperGlobalYml, content);
     }
 
     private static final class TestLogHandler extends Handler {

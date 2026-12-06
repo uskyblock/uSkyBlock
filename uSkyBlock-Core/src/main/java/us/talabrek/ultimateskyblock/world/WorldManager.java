@@ -41,7 +41,7 @@ public class WorldManager {
     private final RuntimeConfigs runtimeConfigs;
     private final Scheduler scheduler;
     private final Logger logger;
-    private final BukkitYmlGeneratorMapping bukkitYmlGeneratorMapping;
+    private final GeneratorMapping generatorMapping;
 
     public static volatile World skyBlockWorld;
     public static volatile World skyBlockNetherWorld;
@@ -63,8 +63,8 @@ public class WorldManager {
         this.runtimeConfigs = runtimeConfigs;
         this.logger = logger;
         this.scheduler = scheduler;
-        // bukkit.yml resolves against the process working directory, same as the server's own lookup
-        this.bukkitYmlGeneratorMapping = new BukkitYmlGeneratorMapping(Path.of("bukkit.yml"), logger);
+        // Both files resolve against the process working directory, same as the server's own lookup
+        this.generatorMapping = new GeneratorMapping(Path.of("bukkit.yml"), Path.of("config", "paper-global.yml"), logger);
     }
 
     /**
@@ -241,11 +241,17 @@ public class WorldManager {
             "World '" + worldName + "' is loaded WITHOUT the uSkyBlock void",
             "generator. New chunks will generate regular vanilla terrain!",
             "This happens when the world is loaded before uSkyBlock can",
-            "attach its generator. uSkyBlock registers the generator in",
-            "bukkit.yml and Multiverse automatically - usually a RESTART",
-            "fixes this. If the warning persists after a restart:",
+            "attach its generator, for example as the default world.",
+            "uSkyBlock registers the generator in the server config and",
+            "Multiverse automatically - usually a RESTART fixes this.",
+            "If the warning persists after a restart:",
             "- Ensure bukkit.yml contains (and is writable):",
             "      worlds:",
+            "        " + worldName + ":",
+            "          generator: uSkyBlock",
+            "  On Paper 26.4+, which has no bukkit.yml, ensure",
+            "  config/paper-global.yml contains (and is writable):",
+            "      world-generators:",
             "        " + worldName + ":",
             "          generator: uSkyBlock",
             "- Make sure no other plugin loads the world before",
@@ -364,7 +370,7 @@ public class WorldManager {
 
     private void scheduleOverworldSetup(@NotNull World world) {
         scheduler.sync(() -> {
-            bukkitYmlGeneratorMapping.ensureMapping(world.getName());
+            generatorMapping.ensureMapping(world.getName());
             hookManager.getWorldHook().ifPresent(hook -> hook.registerOverworld(world));
             setupWorld(world, runtimeConfigs.current().island().height());
         });
@@ -372,7 +378,7 @@ public class WorldManager {
 
     private void scheduleNetherSetup(@NotNull World world) {
         scheduler.sync(() -> {
-            bukkitYmlGeneratorMapping.ensureMapping(world.getName());
+            generatorMapping.ensureMapping(world.getName());
             hookManager.getWorldHook().ifPresent(hook -> hook.registerNetherworld(world));
             hookManager.getInventorySyncHook().ifPresent(hook -> hook.linkNetherInventory(getWorld(), world));
             setupWorld(world, runtimeConfigs.current().island().height() / 2);
