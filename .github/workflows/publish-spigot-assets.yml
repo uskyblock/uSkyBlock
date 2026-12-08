@@ -87,8 +87,9 @@ jobs:
             echo "Modrinth version ${RELEASE_VERSION} has no file matching the release asset." >&2
             exit 1
           fi
-          # Tells Modrinth's analytics that this is a download of the plugin on its own, as its website does.
-          echo "url=${url}?mr_download_reason=standalone" >> "${GITHUB_OUTPUT}"
+          # Tells Modrinth's analytics that this is a download of the plugin on its own, for Spigot - what its
+          # website records when someone picks that loader in its download dialog.
+          echo "url=${url}?mr_download_reason=standalone&mr_loader=spigot" >> "${GITHUB_OUTPUT}"
 
       - name: Render Spigot release assets
         env:

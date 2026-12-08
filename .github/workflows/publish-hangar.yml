@@ -92,8 +92,9 @@ jobs:
             echo "Modrinth version ${RELEASE_VERSION} has no file matching the release asset." >&2
             exit 1
           fi
-          # Tells Modrinth's analytics that this is a download of the plugin on its own, as its website does.
-          echo "url=${url}?mr_download_reason=standalone" >> "${GITHUB_OUTPUT}"
+          # Tells Modrinth's analytics that this is a download of the plugin on its own, for Paper - what its
+          # website records when someone picks that loader in its download dialog.
+          echo "url=${url}?mr_download_reason=standalone&mr_loader=paper" >> "${GITHUB_OUTPUT}"
 
       - name: Verify Hangar token is configured
         env:
