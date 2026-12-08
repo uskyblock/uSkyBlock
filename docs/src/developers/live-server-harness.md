@@ -12,7 +12,7 @@ The harness runs a `platform × tier` matrix. The Minecraft versions are not pin
 
 Every lane runs the player-driven scenarios with presence clients (see below), then restarts the server without them for the persistence checks; there is no server-only mode. Spigot server jars are compiled on demand with BuildTools (`--rev <version>`) and cached by build number; Paper jars are downloaded and SHA-256 verified.
 
-Lanes pin WorldEdit 7.4.4 and WorldGuard 7.0.17 (recorded in `scripts/ittest/artifacts.json`); the same bukkit jars run on both Paper and Spigot. A newer dependency build can drop support for an older Minecraft version — WorldGuard 7.0.17 declares `api-version 1.21.11` and will not load on 1.21.10, which uSkyBlock hard-depends on — so `artifacts.json` also carries per-Minecraft-version `overrides` that pin an older, compatible build for such lanes (1.21.10 uses WorldGuard 7.0.15). The same mechanism covers a version newer than the base pin: WorldEdit 7.4.4 has no 26.3 adapter, so 26.3 (the `-max` lanes) uses WorldEdit 7.4.6. Overrides are keyed by Minecraft version, not lane, so they follow the version and lapse once the supported floor moves up. Downloads are cached outside each disposable server directory and verified before use.
+Lanes pin WorldEdit 7.4.4 and WorldGuard 7.0.17 (recorded in `scripts/ittest/artifacts.json`); the same bukkit jars run on both Paper and Spigot. A newer dependency build can drop support for an older Minecraft version — WorldGuard 7.0.17 declares `api-version 1.21.11` and will not load on 1.21.10, which uSkyBlock hard-depends on — so `artifacts.json` also carries per-Minecraft-version `overrides` that pin an older, compatible build for such lanes (1.21.10 uses WorldGuard 7.0.15). The same mechanism covers a version newer than the base pin: WorldEdit 7.4.4 has no 26.3 adapter, so 26.3 uses WorldEdit 7.4.6. No WorldEdit release has a 26.4 adapter yet, so 26.4 (the `-max` lanes) pins EngineHub's development build 7738 until one does. Overrides are keyed by Minecraft version, not lane, so they follow the version and lapse once the supported floor moves up. Downloads are cached outside each disposable server directory and verified before use.
 
 ## Presence client
 
@@ -25,8 +25,9 @@ The presence clients (`UsbItPlayer`, `UsbItVisitor`) are built on MCProtocolLib 
 | 26.1, 26.1.1, 26.1.2 | 775 | `26.1-1` | `maven-releases` |
 | 26.2 | 776 | `26.2` | `maven-releases` |
 | 26.3 | 777 | `26.3` | `maven-releases` |
+| 26.4 | 778 | `26.4-20261206.225329-10` | `maven-snapshots` |
 
-1.21.10 shares protocol 773 with 1.21.9, which has no regular MCPL release, so its row pins the newest 1.21.9 snapshot by its timestamped build. A row names its `repository` only when it is not `maven-releases`; the client resolves the build from that repository, next to `maven-releases` for MCPL's own dependencies.
+1.21.10 shares protocol 773 with 1.21.9, which has no regular MCPL release, so its row pins the newest 1.21.9 snapshot by its timestamped build. 26.4 has no MCPL release yet either, so its row pins the 26.4 snapshot the same way. A row names its `repository` only when it is not `maven-releases`; the client resolves the build from that repository, next to `maven-releases` for MCPL's own dependencies.
 
 Only `paper-canary` resolves the build at run time, because the newest Paper may be newer than the table: the highest release build named after its Minecraft version in `maven-releases` (a plain `<mc>` counts as build 0, `<mc>-<n>` as build n, other suffixes are ignored), otherwise the newest `<mc>-SNAPSHOT` in `maven-snapshots`, pinned to its timestamped build so the manifest replays exactly. The lookup goes by name, so it finds no build for a version that MCPL serves under an earlier name (as `26.1-1` serves 26.1.2); the canary then takes that version's row from the table. A newest Paper that is a patch release keeping its protocol therefore needs only its row, as on the stable lanes.
 

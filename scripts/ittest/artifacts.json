@@ -22,7 +22,13 @@
     "26.1.1": { "version": "26.1-1", "protocol": 775 },
     "26.1.2": { "version": "26.1-1", "protocol": 775 },
     "26.2": { "version": "26.2", "protocol": 776 },
-    "26.3": { "version": "26.3", "protocol": 777 }
+    "26.3": { "version": "26.3", "protocol": 777 },
+    "26.4": {
+      "version": "26.4-20261206.225329-10",
+      "repository": "maven-snapshots",
+      "protocol": 778,
+      "note": "MCProtocolLib has no 26.4 release yet; this is its 26.4 snapshot (protocol 778), pinned."
+    }
   },
   "overrides": {
     "1.21.10": {
@@ -39,6 +45,14 @@
         "version": "7.4.6",
         "url": "https://hangarcdn.papermc.io/plugins/EngineHub/WorldEdit/versions/7.4.6/PAPER/worldedit-bukkit-7.4.6.jar",
         "sha256": "e0ce67d870ad1fef8a40dd9d7926360caf3bb44722438545d6b20b55f82a0c91"
+      }
+    },
+    "26.4": {
+      "note": "No WorldEdit release has a 26.4 adapter yet; this is EngineHub's development build 7738 of feature/26.4 (commit 02e07e1), the first with one. Replace it with the first release that has one.",
+      "worldedit": {
+        "version": "7.4.7-SNAPSHOT-7738",
+        "url": "https://ci.enginehub.org/repository/download/bt10/30813:id/worldedit-bukkit-7.4.7-SNAPSHOT-dist.jar?branch=feature/26.4&guest=1",
+        "sha256": "687f25996025695cc3a9f48abadc71fc878603e8817fd286b1e7f3522f4e22b1"
       }
     }
   }
