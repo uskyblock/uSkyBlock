@@ -1,5 +1,6 @@
 package us.talabrek.ultimateskyblock.update;
 
+import com.google.gson.JsonObject;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -24,6 +25,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Locale;
 
 /**
  * Reads uSkyBlock's versions from the Modrinth API and downloads their files.
@@ -34,9 +36,12 @@ public class ModrinthClient {
     private static final URI API = URI.create("https://api.modrinth.com/");
     private static final Duration DEFAULT_RATE_LIMIT_WAIT = Duration.ofMinutes(1);
     private static final Timeout TIMEOUT = Timeout.ofSeconds(10);
+    // Modrinth's analytics read why a file was downloaded, and for which game version and loader, from this header.
+    static final String DOWNLOAD_META_HEADER = "modrinth-download-meta";
 
     private final URI api;
     private final String userAgent;
+    private final String downloadMeta;
     private final Clock clock;
     private volatile Instant rateLimitedUntil = Instant.MIN;
 
@@ -51,14 +56,27 @@ public class ModrinthClient {
     }
 
     @Inject
-    public ModrinthClient(@NotNull uSkyBlock plugin, @NotNull Clock clock) {
-        this(API, plugin.getDescription().getVersion(), clock);
+    public ModrinthClient(@NotNull uSkyBlock plugin, @NotNull Clock clock, @NotNull ServerPlatform platform) {
+        this(API, plugin.getDescription().getVersion(), clock, platform);
     }
 
-    ModrinthClient(@NotNull URI api, @NotNull String pluginVersion, @NotNull Clock clock) {
+    ModrinthClient(@NotNull URI api, @NotNull String pluginVersion, @NotNull Clock clock, @NotNull ServerPlatform platform) {
         this.api = api;
         this.userAgent = "uskyblock/uSkyBlock/" + pluginVersion + " (https://github.com/uskyblock/uSkyBlock)";
         this.clock = clock;
+        this.downloadMeta = downloadMeta(platform);
+    }
+
+    /**
+     * What a download tells Modrinth's analytics: an update of the installed plugin, on this server's Minecraft version
+     * and platform.
+     */
+    static @NotNull String downloadMeta(@NotNull ServerPlatform platform) {
+        JsonObject meta = new JsonObject();
+        meta.addProperty("reason", "update");
+        meta.addProperty("game_version", platform.minecraftVersion());
+        meta.addProperty("loader", platform.name().toLowerCase(Locale.ROOT));
+        return meta.toString();
     }
 
     /**
@@ -72,17 +90,17 @@ public class ModrinthClient {
      * Requests a body, e.g. from {@link #versionsUri()}. Blocks; don't call it on the server thread.
      */
     public @NotNull String body(@NotNull URI uri) throws IOException {
-        return get(uri, response -> {
+        return get(uri, null, response -> {
             HttpEntity entity = response.getEntity();
             return entity != null ? EntityUtils.toString(entity) : "";
         });
     }
 
     /**
-     * Downloads a version's file. Blocks; don't call it on the server thread.
+     * Downloads a version's file to update the installed plugin. Blocks; don't call it on the server thread.
      */
     public void download(@NotNull URI file, @NotNull OutputStream out) throws IOException {
-        get(file, response -> {
+        get(file, downloadMeta, response -> {
             HttpEntity entity = response.getEntity();
             if (entity == null) {
                 throw new UnexpectedResponseException("No file at " + file);
@@ -96,12 +114,16 @@ public class ModrinthClient {
         @Nullable T read(@NotNull ClassicHttpResponse response) throws IOException, HttpException;
     }
 
-    private <T> T get(@NotNull URI uri, @NotNull ResponseReader<T> reader) throws IOException {
+    private <T> T get(@NotNull URI uri, @Nullable String meta, @NotNull ResponseReader<T> reader) throws IOException {
         if (clock.instant().isBefore(rateLimitedUntil)) {
             throw new UnexpectedResponseException("Modrinth's rate limit is reached until " + rateLimitedUntil);
         }
         try (CloseableHttpClient httpclient = httpClient()) {
-            return httpclient.execute(new HttpGet(uri), response -> {
+            HttpGet request = new HttpGet(uri);
+            if (meta != null) {
+                request.setHeader(DOWNLOAD_META_HEADER, meta);
+            }
+            return httpclient.execute(request, response -> {
                 int status = response.getCode();
                 if (status == 429) {
                     rateLimitedUntil = clock.instant().plus(rateLimitWait(response));

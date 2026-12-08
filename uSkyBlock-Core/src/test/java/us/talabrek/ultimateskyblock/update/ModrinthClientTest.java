@@ -6,6 +6,7 @@ import us.talabrek.ultimateskyblock.test.MutableClock;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -58,6 +59,30 @@ public class ModrinthClientTest {
         client.download(version.file().url(), out);
 
         assertEquals("uSkyBlock 3.8.0", out.toString());
+    }
+
+    @Test
+    public void downloadsTellModrinthItIsAnUpdateForTheServersVersionAndLoader() throws IOException {
+        modrinth.version("3.8.0", "release", NOW, List.of("26.3"), List.of("paper"));
+        ModrinthClient client = modrinth.client();
+        ModrinthVersion version = ModrinthVersion.parseList(client.body(client.versionsUri())).getFirst();
+
+        client.download(version.file().url(), new ByteArrayOutputStream());
+
+        assertEquals(List.of("", "{\"reason\":\"update\",\"game_version\":\"26.3\",\"loader\":\"paper\"}"),
+            modrinth.downloadMeta());
+    }
+
+    @Test
+    public void spigotServersDownloadForSpigot() throws IOException {
+        modrinth.version("3.8.0", "release", NOW, List.of("1.21.11"), List.of("spigot"));
+        ModrinthClient client = modrinth.client(Clock.systemUTC(), ServerPlatform.spigot("1.21.11"));
+        ModrinthVersion version = ModrinthVersion.parseList(client.body(client.versionsUri())).getFirst();
+
+        client.download(version.file().url(), new ByteArrayOutputStream());
+
+        assertEquals("{\"reason\":\"update\",\"game_version\":\"1.21.11\",\"loader\":\"spigot\"}",
+            modrinth.downloadMeta().getLast());
     }
 
     @Test
