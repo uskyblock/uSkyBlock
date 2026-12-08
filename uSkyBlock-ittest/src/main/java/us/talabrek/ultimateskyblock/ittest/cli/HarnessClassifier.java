@@ -38,6 +38,7 @@ public final class HarnessClassifier {
     // Every lane runs the player-driven set and the restart phase; there is no smaller set.
     static final Set<String> REQUIRED_SCENARIOS = Set.of(
         "fresh/harness-canary",
+        "fresh/generator-mapping",
         "fresh/initial-setup",
         "fresh/create-island",
         "fresh/complete-challenge",
@@ -47,6 +48,7 @@ public final class HarnessClassifier {
         "fresh/island-regions-delete",
         "fresh/secondary-smokes",
         "restart/harness-canary",
+        "restart/generator-mapping",
         "restart/restart-persistence",
         "restart/island-region-repair",
         "restart/secondary-smokes"
