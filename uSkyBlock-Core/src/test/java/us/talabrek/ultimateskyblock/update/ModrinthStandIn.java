@@ -33,6 +33,7 @@ public final class ModrinthStandIn implements AutoCloseable {
     private final Map<String, byte[]> files = new ConcurrentHashMap<>();
     private final List<String> requests = new CopyOnWriteArrayList<>();
     private final List<String> userAgents = new CopyOnWriteArrayList<>();
+    private final List<String> downloadMeta = new CopyOnWriteArrayList<>();
     private volatile int status = 200;
     private volatile String body;
     private volatile String rateLimitReset;
@@ -48,11 +49,15 @@ public final class ModrinthStandIn implements AutoCloseable {
     }
 
     public ModrinthClient client() {
-        return new ModrinthClient(api(), "3.7.1", Clock.systemUTC());
+        return client(Clock.systemUTC());
     }
 
     public ModrinthClient client(Clock clock) {
-        return new ModrinthClient(api(), "3.7.1", clock);
+        return client(clock, ServerPlatform.paper("26.3"));
+    }
+
+    public ModrinthClient client(Clock clock, ServerPlatform platform) {
+        return new ModrinthClient(api(), "3.7.1", clock, platform);
     }
 
     /**
@@ -103,6 +108,13 @@ public final class ModrinthStandIn implements AutoCloseable {
         return new ArrayList<>(userAgents);
     }
 
+    /**
+     * The modrinth-download-meta header of each request, or "" where it had none.
+     */
+    public List<String> downloadMeta() {
+        return new ArrayList<>(downloadMeta);
+    }
+
     public static String sha512(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-512").digest(bytes));
@@ -118,6 +130,8 @@ public final class ModrinthStandIn implements AutoCloseable {
     private void handle(HttpExchange exchange) throws IOException {
         requests.add(exchange.getRequestURI().toString());
         userAgents.add(exchange.getRequestHeaders().getFirst("User-Agent"));
+        String meta = exchange.getRequestHeaders().getFirst("modrinth-download-meta");
+        downloadMeta.add(meta != null ? meta : "");
         byte[] response;
         int code = status;
         if (code != 200 || body != null) {
