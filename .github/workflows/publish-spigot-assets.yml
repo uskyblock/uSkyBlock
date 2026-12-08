@@ -1,9 +1,13 @@
 name: Publish Spigot Release Assets
 
 on:
-  release:
+  # After Modrinth has published the release, so its file exists to link to. For a release, GitHub names the
+  # Modrinth run's branch after the release's tag.
+  workflow_run:
+    workflows:
+      - Publish Modrinth Release
     types:
-      - published
+      - completed
   workflow_dispatch:
     inputs:
       release_tag:
@@ -16,27 +20,21 @@ permissions:
 
 jobs:
   publish_spigot_assets:
-    if: github.repository_owner == 'uskyblock' && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease)
+    if: >-
+      github.repository_owner == 'uskyblock' && (github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout release tag
+      # The scripts come from this workflow's own commit, which for workflow_run is the default branch, so they always
+      # match this file. The release's content - title, body and jar - comes from the release itself. The Modrinth
+      # run this one follows has checked the tag against the Gradle version.
+      - name: Checkout scripts
         uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
-
-      - name: JDK 21
-        uses: actions/setup-java@v6
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6.4.1
 
       - name: Capture release metadata
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG_CANDIDATE: ${{ github.event.release.tag_name || inputs.release_tag }}
+          RELEASE_TAG_CANDIDATE: ${{ github.event.workflow_run.head_branch || inputs.release_tag }}
         run: |
           set -euo pipefail
           mkdir -p .release-assets
@@ -60,9 +58,6 @@ jobs:
           )
           PY
 
-      - name: Verify tag matches Gradle version
-        run: ./gradlew verifyReleaseTag -PreleaseTag="${RELEASE_TAG}" --no-daemon --no-configuration-cache
-
       - name: Download canonical GitHub release asset
         id: asset
         env:
@@ -76,6 +71,24 @@ jobs:
             exit 1
           fi
           echo "jar_path=${jar_path}" >> "${GITHUB_OUTPUT}"
+
+      # SpigotMC links to the release's file on Modrinth instead of hosting the jar, so every download goes through
+      # Modrinth. Link the file that is the release asset.
+      - name: Find the release's file on Modrinth
+        id: modrinth
+        run: |
+          set -euo pipefail
+          expected="$(sha512sum "${{ steps.asset.outputs.jar_path }}" | cut -d' ' -f1)"
+          version="$(curl --fail --silent --show-error --location --retry 3 \
+            -H 'User-Agent: uskyblock/uSkyBlock publish-spigot-assets' \
+            "https://api.modrinth.com/v2/project/uskyblock/version/${RELEASE_VERSION}")"
+          url="$(jq -r --arg sha "${expected}" '.files[] | select(.hashes.sha512 == $sha) | .url' <<<"${version}" | head -n 1)"
+          if [ -z "${url}" ]; then
+            echo "Modrinth version ${RELEASE_VERSION} has no file matching the release asset." >&2
+            exit 1
+          fi
+          # Tells Modrinth's analytics that this is a download of the plugin on its own, as its website does.
+          echo "url=${url}?mr_download_reason=standalone" >> "${GITHUB_OUTPUT}"
 
       - name: Render Spigot release assets
         env:
@@ -92,20 +105,17 @@ jobs:
             --html .release-assets/release-body.html \
             --title "${RELEASE_TITLE}" \
             --version "${RELEASE_VERSION}" \
-            --title-output .release-assets/spigot-release-title.txt \
-            --notes-output .release-assets/spigot-release-notes.txt
+            --link "${{ steps.modrinth.outputs.url }}" \
+            --output .release-assets/spigot-release.txt
 
       - name: Upload Spigot release artifacts
         uses: actions/upload-artifact@v7
         with:
           name: spigot-release-assets-${{ env.RELEASE_VERSION }}
-          path: |
-            ${{ steps.asset.outputs.jar_path }}
-            .release-assets/spigot-release-title.txt
-            .release-assets/spigot-release-notes.txt
+          path: .release-assets/spigot-release.txt
           if-no-files-found: error
 
       - name: Summarize release assets
         run: |
-          echo "Spigot upload artifact prepared for ${RELEASE_TAG}." >> "${GITHUB_STEP_SUMMARY}"
-          echo "Artifact includes the release jar, spigot-release-title.txt, and spigot-release-notes.txt." >> "${GITHUB_STEP_SUMMARY}"
+          echo "Spigot update prepared for ${RELEASE_TAG}." >> "${GITHUB_STEP_SUMMARY}"
+          echo "The artifact holds spigot-release.txt: the download link to the Modrinth file, the title and the body." >> "${GITHUB_STEP_SUMMARY}"
