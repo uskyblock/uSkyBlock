@@ -72,6 +72,9 @@ configurations.runtimeElements {
 }
 
 val hangarJarOverride = providers.environmentVariable("HANGAR_JAR").orNull
+// The release's file on Modrinth. When set, the Hangar version links to it instead of hosting the jar, so every
+// download goes through Modrinth, as the SpigotMC listing's does.
+val hangarExternalUrl = providers.environmentVariable("HANGAR_URL").orNull
 val hangarVersion = providers.environmentVariable("HANGAR_VERSION")
     .orElse(providers.provider { project.version.toString() })
 val hangarChannel = providers.environmentVariable("HANGAR_CHANNEL")
@@ -100,7 +103,9 @@ hangarPublish {
         apiKey.set(providers.environmentVariable("HANGAR_API_TOKEN"))
         platforms {
             register(Platforms.PAPER) {
-                if (hangarJarOverride != null) {
+                if (hangarExternalUrl != null) {
+                    url.set(hangarExternalUrl)
+                } else if (hangarJarOverride != null) {
                     jar.set(rootProject.layout.projectDirectory.file(hangarJarOverride))
                 } else {
                     jar.set(shadowJar.flatMap { it.archiveFile })

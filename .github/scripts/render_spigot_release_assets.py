@@ -177,13 +177,18 @@ def derive_spigot_title(title: str, version: str) -> str:
     return f"{version} - {cleaned}"
 
 
+def render_release(link: str, title: str, body: str) -> str:
+    """Everything a SpigotMC update needs, in the order of its form: the external download link, title and body."""
+    return f"Link:\n{link.strip()}\n\nTitle:\n{title.strip()}\n\nBody:\n{body.strip()}\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--html", required=True)
     parser.add_argument("--title", required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--title-output", required=True)
-    parser.add_argument("--notes-output", required=True)
+    parser.add_argument("--link", required=True)
+    parser.add_argument("--output", required=True)
     args = parser.parse_args()
 
     html = Path(args.html).read_text(encoding="utf-8")
@@ -194,8 +199,7 @@ def main() -> None:
     bbcode = converter.get_output()
     title = derive_spigot_title(args.title, args.version)
 
-    Path(args.title_output).write_text(title + "\n", encoding="utf-8")
-    Path(args.notes_output).write_text(bbcode, encoding="utf-8")
+    Path(args.output).write_text(render_release(args.link, title, bbcode), encoding="utf-8")
 
 
 if __name__ == "__main__":
