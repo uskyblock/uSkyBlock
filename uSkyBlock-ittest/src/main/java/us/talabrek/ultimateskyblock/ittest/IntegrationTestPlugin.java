@@ -13,6 +13,7 @@ import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.Property;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -58,11 +59,14 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -82,6 +86,10 @@ public final class IntegrationTestPlugin extends JavaPlugin implements Listener 
     static final String SCHEME_ID = "ittest";
     static final ChallengeKey CHALLENGE_ID = ChallengeKey.of("ittest_trade");
     private static final Duration SETUP_TIMEOUT = Duration.ofSeconds(90);
+    /** Chunk coordinate, on both axes, of the generator check: 100,000 blocks out, far from every island. */
+    private static final int GENERATOR_CHECK_CHUNK = 6250;
+    /** How often the generator is run to learn which materials it places at each height. */
+    private static final int GENERATOR_CHECK_RUNS = 8;
     private static final Duration PLAYER_TIMEOUT = Duration.ofSeconds(90);
     private static final Duration ISLAND_TIMEOUT = Duration.ofSeconds(120);
     private static final long MESSAGE_SETTLE_TICKS = 20L;
@@ -195,6 +203,7 @@ public final class IntegrationTestPlugin extends JavaPlugin implements Listener 
             scenarios.add(new ScenarioDefinition("generator-mapping", Verdict.Category.PLUGIN_FAIL, this::generatorMapping));
             if (phase.equals("fresh")) {
                 scenarios.add(new ScenarioDefinition("initial-setup", Verdict.Category.DEPENDENCY_FAIL, this::initialSetup));
+                scenarios.add(new ScenarioDefinition("generator-output", Verdict.Category.DEPENDENCY_FAIL, this::generatorOutput));
                 scenarios.add(new ScenarioDefinition("create-island", Verdict.Category.PLUGIN_FAIL, this::createIsland));
                 scenarios.add(new ScenarioDefinition("complete-challenge", Verdict.Category.PLUGIN_FAIL, this::completeChallenge));
                 scenarios.add(new ScenarioDefinition("nether-ban", Verdict.Category.PLUGIN_FAIL, this::netherBan));
@@ -282,6 +291,75 @@ public final class IntegrationTestPlugin extends JavaPlugin implements Listener 
                 check(Files.exists(resultDirectory.resolve("fixture-revision-" + expectedRevision)), "fixture revision marker is missing");
                 scenario.pass("dependencies, services, generator, configuration, challenge, and schematic are ready");
             }, "uSkyBlock did not complete initialization before the deadline");
+        }
+
+        /**
+         * A chunk the server generates must be what the uSkyBlock generator makes: void in the sky world, the plugin's
+         * own nether in the sky nether. Initial setup only checks that the worlds carry the generator; this checks that
+         * the server uses it. Paper 26.4 (PaperMC/Paper#14561) kept the generator on the world but filled new chunks with
+         * vanilla terrain.
+         * <p>
+         * The generator places some blocks at random, so the chunk is not compared block by block: each block must be a
+         * material the generator produces at that height in any of several runs.
+         */
+        private void generatorOutput(Scenario scenario) {
+            scenario.await(this::coreReady, SETUP_TIMEOUT, () -> {
+                uSkyBlock usb = requireUsb();
+                List<String> checked = new ArrayList<>();
+                checkGeneratedChunk(usb.getWorldManager().getWorld());
+                checked.add(usb.getWorldManager().getWorld().getName());
+                if (usb.getRuntimeConfigs().current().nether().enabled()) {
+                    checkGeneratedChunk(usb.getWorldManager().getNetherWorld());
+                    checked.add(usb.getWorldManager().getNetherWorld().getName());
+                }
+                scenario.pass("a new chunk matches the uSkyBlock generator in " + String.join(", ", checked));
+            }, "uSkyBlock did not complete initialization before the deadline");
+        }
+
+        private void checkGeneratedChunk(World world) {
+            ChunkGenerator generator = Objects.requireNonNull(world.getGenerator(), world.getName() + " has no generator");
+            // Far from the islands the harness creates near the origin; the first chunk not generated yet.
+            int chunkX = GENERATOR_CHECK_CHUNK;
+            while (world.isChunkGenerated(chunkX, GENERATOR_CHECK_CHUNK)) chunkX++;
+            int chunkZ = GENERATOR_CHECK_CHUNK;
+            Chunk chunk = world.getChunkAt(chunkX, chunkZ);
+
+            int minY = world.getMinHeight();
+            int maxY = world.getMaxHeight();
+            List<Set<Material>> produced = new ArrayList<>();
+            for (int y = minY; y < maxY; y++) produced.add(EnumSet.noneOf(Material.class));
+            Random random = new Random(world.getSeed());
+            for (int run = 0; run < GENERATOR_CHECK_RUNS; run++) {
+                @SuppressWarnings("deprecation")
+                ChunkGenerator.ChunkData data = Bukkit.createChunkData(world);
+                generator.generateNoise(world, random, chunkX, chunkZ, data);
+                generator.generateSurface(world, random, chunkX, chunkZ, data);
+                generator.generateBedrock(world, random, chunkX, chunkZ, data);
+                generator.generateCaves(world, random, chunkX, chunkZ, data);
+                for (int y = minY; y < maxY; y++) {
+                    for (int x = 0; x < 16; x++) {
+                        for (int z = 0; z < 16; z++) {
+                            produced.get(y - minY).add(data.getType(x, y, z));
+                        }
+                    }
+                }
+            }
+
+            int foreign = 0;
+            String first = null;
+            for (int y = minY; y < maxY; y++) {
+                Set<Material> allowed = produced.get(y - minY);
+                for (int x = 0; x < 16; x++) {
+                    for (int z = 0; z < 16; z++) {
+                        Material actual = chunk.getBlock(x, y, z).getType();
+                        if (allowed.contains(actual)) continue;
+                        foreign++;
+                        if (first == null) first = actual.getKey() + " at y " + y + " (generator: " + allowed + ")";
+                    }
+                }
+            }
+            check(foreign == 0, foreign + " blocks of new chunk " + chunkX + "," + chunkZ + " in " + world.getName()
+                + " are not what the uSkyBlock generator makes there, e.g. " + first);
         }
 
         /**
