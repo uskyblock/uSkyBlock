@@ -40,6 +40,7 @@ public final class HarnessClassifier {
         "fresh/harness-canary",
         "fresh/generator-mapping",
         "fresh/initial-setup",
+        "fresh/generator-output",
         "fresh/create-island",
         "fresh/complete-challenge",
         "fresh/nether-ban",
