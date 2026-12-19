@@ -28,6 +28,12 @@
       "repository": "maven-snapshots",
       "protocol": 778,
       "note": "MCProtocolLib has no 26.4 release yet; this is its 26.4 snapshot (protocol 778), pinned."
+    },
+    "26.4.1": {
+      "version": "26.4.1-20261217.182706-1",
+      "repository": "maven-snapshots",
+      "protocol": 779,
+      "note": "26.4.1 has its own protocol, 779. MCProtocolLib has no 26.4.1 release yet; this is its 26.4.1 snapshot, pinned."
     }
   },
   "overrides": {
@@ -53,6 +59,14 @@
         "version": "7.4.7-SNAPSHOT-7738",
         "url": "https://ci.enginehub.org/repository/download/bt10/30813:id/worldedit-bukkit-7.4.7-SNAPSHOT-dist.jar?branch=feature/26.4&guest=1",
         "sha256": "687f25996025695cc3a9f48abadc71fc878603e8817fd286b1e7f3522f4e22b1"
+      }
+    },
+    "26.4.1": {
+      "note": "WorldEdit 7.4.7-beta-01 is the first build on Hangar that supports 26.4 and 26.4.1. Replace it with the first release that does.",
+      "worldedit": {
+        "version": "7.4.7-beta-01",
+        "url": "https://hangarcdn.papermc.io/plugins/EngineHub/WorldEdit/versions/7.4.7-beta-01/PAPER/worldedit-bukkit-7.4.7-beta-01.jar",
+        "sha256": "2c93b35abf43251dc82f07cdf22fc1c9496498228359a31267b797970ad0883e"
       }
     }
   }
