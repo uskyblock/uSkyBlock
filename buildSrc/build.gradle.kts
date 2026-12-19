@@ -8,6 +8,12 @@ plugins {
 }
 
 repositories {
+    // Google's mirror of Maven Central first: Maven Central rate-limits CI runners (HTTP 429). It mirrors
+    // releases only; Maven Central stays as the fallback.
+    maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+        name = "MavenCentralGoogleMirror"
+        mavenContent { releasesOnly() }
+    }
     // Use the plugin portal to apply community plugins in convention plugins.
     gradlePluginPortal()
     mavenCentral()

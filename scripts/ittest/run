@@ -452,7 +452,10 @@ run_phase() {
   (
     cd "${SERVER_DIRECTORY}"
     # exec so the backgrounded PID is the JVM itself and the cleanup trap can terminate it directly.
+    # Spigot loads plugin libraries from Maven Central, which rate-limits CI runners (HTTP 429); point it at
+    # Google's mirror, which Paper uses by default.
     exec java -Xms512M -Xmx1G \
+      -Dorg.bukkit.plugin.java.LibraryLoader.centralURL=https://maven-central.storage-download.googleapis.com/maven2 \
       -Duskyblock.ittest.phase="${phase}" \
       -Duskyblock.ittest.resultsDir="${RESULTS_DIRECTORY}" \
       -Duskyblock.ittest.fixtureRevision="${FIXTURE_REVISION}" \
