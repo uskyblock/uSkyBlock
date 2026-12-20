@@ -22,8 +22,10 @@ public class SkyBlockNetherChunkGenerator extends ChunkGenerator {
     private static final int MIN_HEIGHT = 0;
     private static final int MAX_HEIGHT = 128;
 
+    // Placed in the surface step, not the noise step: since 26.4, Paper reduces what a plugin writes in generateNoise to
+    // solid, fluid and air, and every solid block becomes stone. Blocks written in generateSurface are kept as they are.
     @Override
-    public void generateNoise(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull ChunkData chunkData) {
+    public void generateSurface(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull ChunkData chunkData) {
         // Generate lava sea
         chunkData.setRegion(0, MIN_HEIGHT, 0, 16, uSkyBlock.getInstance().getRuntimeConfigs().current().nether().lavaLevel() + 1, 16, Material.LAVA);
 
