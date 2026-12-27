@@ -6,7 +6,7 @@ import { downloads, firstYear, minecraft } from './release.js';
 const pages = {
   '/': {
     title: 'uSkyBlock - Ultimate SkyBlock plugin for Paper & Spigot',
-    description: `Free, open-source Skyblock plugin for Paper and Spigot ${minecraft.latest}, actively maintained. ${CHALLENGES} challenges, island levels, parties and Nether islands. ${downloads} downloads.`,
+    description: `Free, open-source Skyblock plugin for Paper and Spigot, Minecraft ${minecraft.range}, actively maintained. ${CHALLENGES} challenges, island levels, parties and Nether islands. ${downloads} downloads.`,
   },
   '/about/': {
     title: `About uSkyBlock: Ultimate SkyBlock since ${firstYear}`,
@@ -14,7 +14,7 @@ const pages = {
   },
   '/press/': {
     title: 'uSkyBlock press kit: logo, screenshots and facts',
-    description: `Descriptions, facts, screenshots, artwork and icon of uSkyBlock, the free Skyblock plugin for Paper and Spigot ${minecraft.latest}. Free to use in articles and videos.`,
+    description: `Descriptions, facts, screenshots, artwork and icon of uSkyBlock, the free Skyblock plugin for Paper and Spigot, Minecraft ${minecraft.range}. Free to use in articles and videos.`,
   },
   '/players/': {
     title: 'How to start Skyblock: your first island',
@@ -46,7 +46,7 @@ const pages = {
   },
   '/admins/': {
     title: 'Install and set up uSkyBlock: Skyblock server setup',
-    description: `Skyblock server setup and installation: install uSkyBlock with WorldEdit and WorldGuard on Paper or Spigot ${minecraft.latest}, pick a language, set up updates, and go live.`,
+    description: `Skyblock server setup and installation: install uSkyBlock with WorldEdit and WorldGuard on Paper or Spigot for Minecraft ${minecraft.range}, pick a language, set up updates, and go live.`,
   },
   '/admins/challenges/': {
     title: 'Skyblock challenges plugin: ranks and rewards',
