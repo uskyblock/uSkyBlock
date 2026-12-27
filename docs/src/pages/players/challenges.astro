@@ -1,0 +1,270 @@
+---
+// The bundled challenges, rank by rank in the order of challenges.yml, with a search over what they need and give.
+// Everything about ranks and challenges comes from challenges.yml.
+import Site from '../../layouts/Site.astro';
+import Next from '../../components/Next.astro';
+import Slot from '../../components/Slot.astro';
+import Cmd from '../../components/Cmd.astro';
+import ChallengeCard from '../../components/ChallengeCard.astro';
+import catalog from '../../data/catalog.js';
+import { CHALLENGES } from '../../data/features.js';
+import '../../styles/card.css';
+import { challengeTooltip, nameText, packTooltip } from '../../lib/lore.js';
+
+const icon = (rank) => rank.challenges[0].icon;
+
+function opens(rank) {
+  if (!rank.unlock.length) return [{ text: 'Open from the start', icon: 'oak_sapling' }];
+  return rank.unlock.map((u) => (u.type === 'rank'
+    ? { text: `${u.count} ${nameText(u.rank.name)} ${u.count === 1 ? 'challenge' : 'challenges'}`, icon: icon(u.rank), href: `#rank-${u.rank.id}` }
+    : { text: nameText(u.challenge.name), icon: u.challenge.icon, href: `#${u.challenge.id}` }));
+}
+
+// The island levels the challenges ask for.
+const levelGates = catalog.ranks.flatMap((r) => r.challenges.filter((c) => c.type === 'islandLevel')
+  .map((c) => ({ name: nameText(c.name), level: c.requiredLevel, icon: c.icon, href: `#${c.id}` })));
+
+// What the explorer searches and filters on, per challenge.
+const kinds = (c) => (c.type === 'onPlayer' ? ['hand-in'] : c.type === 'islandLevel' ? ['level']
+  : [...(c.requiredBlocks.length ? ['build'] : []), ...(c.requiredEntities.length ? ['mobs'] : [])]);
+const explorerData = catalog.ranks.flatMap((rank) => rank.challenges.map((c) => ({
+  id: c.id,
+  name: nameText(c.name),
+  icon: c.icon,
+  rank: nameText(rank.name),
+  kinds: kinds(c),
+  repeatable: Boolean(c.repeat),
+  description: c.description,
+  needs: [...c.requiredItems, ...c.requiredBlocks, ...c.requiredEntities].map((e) => ({ name: e.name, also: [] })),
+  gives: [c.first, c.repeat].filter(Boolean).flatMap((r) => [
+    ...r.items.map((i) => ({ name: i.name, also: [] })),
+    ...r.biomes.map((name) => ({ name: `${name} biome`, also: [] }))]),
+})));
+---
+<Site pageId="challenges">
+  <div class="wrap">
+  <section class="page-hero">
+    <div>
+      <p class="eyebrow"><a href="/players/">Player guide</a> · Challenges</p>
+      <h1>All {CHALLENGES} skyblock challenges, rank by rank</h1>
+      <p class="lead">
+        Challenges give you resources and biomes to develop your island. Collect items, build farms and complete
+        challenges to unlock more ranks. This page lists the challenges included with uSkyBlock; your server may use a
+        different set.
+      </p>
+      <p class="how">
+        Hover over a challenge to see its in-game tooltip, or click it for full details. You can also browse
+        challenges in game with <Cmd>/c</Cmd>. Use the search below to find a challenge or item, for example
+        "what needs a bed". Some challenges ask for an <a href="#level">island level</a>.
+        Looking for one resource? See <a href="/players/resources/">where sand, dirt and lava come from</a>.
+      </p>
+      <p class="how" id="signs">
+        Big hand-ins can come from a chest: put a wall sign on it with <code>[usb]</code> on the first line and the
+        challenge's name on the second. Right-clicking the sign takes from the chest what your inventory lacks.
+      </p>
+    </div>
+    <ol class="route shell" aria-label="The ranks">
+      {catalog.ranks.map((rank) => (
+        <li><a href={`#rank-${rank.id}`}><img src={`/icons/${icon(rank)}.png`} alt="" width="24" height="24" />{nameText(rank.name)}</a></li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="explorer" id="explorer" aria-label="Find a challenge">
+    <div class="explorer-inner">
+      <div class="explorer-row">
+        <label class="explorer-search">
+          <img src="/icons/spyglass.png" alt="" width="24" height="24" />
+          <span class="visually-hidden">Search challenges and items</span>
+          <input id="explorer-input" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="A challenge or an item: bed, sand, what gives lava ..." />
+        </label>
+        <div class="segmented" role="radiogroup" aria-label="Search in">
+          <button type="button" data-mode="any" aria-pressed="true">Anywhere</button>
+          <button type="button" data-mode="needs" aria-pressed="false">Needs</button>
+          <button type="button" data-mode="gives" aria-pressed="false">Gives</button>
+        </div>
+      </div>
+      <div class="explorer-row filters">
+        <span class="filter-label">Show</span>
+        <button type="button" class="filter" data-kind="hand-in" aria-pressed="false"><img src="/icons/chest.png" alt="" width="20" height="20" />Hand in</button>
+        <button type="button" class="filter" data-kind="build" aria-pressed="false"><img src="/icons/bricks.png" alt="" width="20" height="20" />Build</button>
+        <button type="button" class="filter" data-kind="mobs" aria-pressed="false"><img src="/icons/villager_spawn_egg.png" alt="" width="20" height="20" />Mobs nearby</button>
+        <button type="button" class="filter" data-kind="level" aria-pressed="false"><img src="/icons/experience_bottle.png" alt="" width="20" height="20" />Island level</button>
+        <span class="filter-gap" />
+        <button type="button" class="filter" data-repeat="yes" aria-pressed="false">Repeatable</button>
+        <button type="button" class="filter" data-repeat="no" aria-pressed="false">Once</button>
+      </div>
+      <div class="explorer-results" id="explorer-results" aria-live="polite" hidden>
+        <p class="results-summary"><span id="results-count"></span> <button type="button" id="explorer-clear">Clear</button></p>
+        <ol class="results" id="results-list"></ol>
+      </div>
+    </div>
+  </section>
+
+  <div class="band" id="band-ranks">
+    <p class="band-label">The ranks</p>
+    <div class="band-inner">
+      {catalog.ranks.map((rank) => (
+        <article class="rank" id={`rank-${rank.id}`}>
+          <header class="rank-head">
+            <div>
+              <h2>{nameText(rank.name)}</h2>
+            </div>
+            <div class="opens">
+              <span class="opens-label">Opens with</span>
+              <div class="chips">
+                {opens(rank).map((o) => o.href
+                  ? <a class="chip" href={o.href}><img src={`/icons/${o.icon}.png`} alt="" width="24" height="24" />{o.text}</a>
+                  : <span class="chip"><img src={`/icons/${o.icon}.png`} alt="" width="24" height="24" />{o.text}</span>)}
+              </div>
+            </div>
+          </header>
+          <div class="gui rank-row">
+            <div class="gui-grid">
+              {rank.challenges.map((c) => (
+                <Slot icon={c.icon} tip={`@${c.id}`} data-challenge={c.id} tabindex="0" role="button" label={nameText(c.name)} />
+              ))}
+              {Array.from({ length: (9 - (rank.challenges.length % 9)) % 9 }, () => <span class="slot empty" />)}
+            </div>
+          </div>
+          <div class="rank-cards">
+            {rank.challenges.map((c) => <ChallengeCard rank={rank} challenge={c} />)}
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <section class="section shell level" id="level">
+    <p class="eyebrow">Island level</p>
+    <h2>How island levels work</h2>
+    <p>
+      Your island level counts the blocks on your island. Each kind of block is worth points, rarer blocks more, and
+      every 1,000 points make a level. For many blocks the value drops once there are a lot of them, so a mix of blocks
+      counts for more than a pile of one.
+    </p>
+    <ul class="facts">
+      <li>Your level updates when you use <Cmd>/is level</Cmd>, or Island Level in the island menu.</li>
+    </ul>
+    <h3>Level requirements for challenges</h3>
+    <div class="chips gates">
+      {levelGates.map((g) => <a class="chip" href={g.href}><img src={`/icons/${g.icon}.png`} alt="" width="22" height="22" loading="lazy" />{g.name} <b>{g.level.toLocaleString('en')}</b></a>)}
+    </div>
+    <h3 id="top">The top list</h3>
+    <p>
+      <Cmd>/is top</Cmd> shows the ten best islands by level. <Cmd>/is info</Cmd> shows your level and members;
+      add a player's name to see their island's details.
+    </p>
+  </section>
+
+  <Next
+    next={{ href: '/players/island/', label: 'Your island', text: 'Set your home, choose unlocked biomes or start your island again.' }}
+    related={[
+      { href: '/players/mechanics/', label: 'Mechanics: the cobblestone generator and more', icon: 'cobblestone' },
+      { href: '/players/', label: 'Start playing', icon: 'grass_block' },
+      { href: '/players/mechanics/#fortress', label: 'Fortress mobs on nether bricks', icon: 'blaze_rod' },
+    ]} />
+  </div>
+
+  <script type="application/json" class="tips" set:html={JSON.stringify(Object.fromEntries(catalog.ranks.flatMap((r) => r.challenges.map((c) => [c.id, packTooltip(challengeTooltip(c))]))))} />
+  <script type="application/json" id="explorer-data" set:html={JSON.stringify(explorerData)} />
+  <script>
+    import '../../scripts/journey.js';
+    import '../../scripts/explorer.js';
+  </script>
+</Site>
+
+<style is:global>
+  .how { font-size: 0.97rem; color: var(--muted); }
+  .route { list-style: none; margin: 0; padding: 18px 22px; display: grid; gap: 0; }
+  .route li { position: relative; padding-left: 34px; }
+  .route li::before { content: ''; position: absolute; left: 11px; top: -2px; bottom: -2px; width: 2px; background: rgba(23, 114, 87, 0.25); }
+  .route li:first-child::before { top: 50%; }
+  .route li:last-child::before { bottom: 50%; }
+  .route a { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-weight: 600; color: var(--text); text-decoration: none; }
+  .route a:hover { color: var(--green); }
+  .route img { position: absolute; left: 0; width: 24px; height: 24px; image-rendering: pixelated; }
+
+  .explorer {
+    position: sticky; top: 64px; z-index: 20; margin: 0 -24px 28px; padding: 12px 24px;
+    background: rgba(248, 250, 247, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(19, 33, 27, 0.08);
+  }
+  .explorer-inner { display: grid; gap: 10px; min-width: 0; }
+  .explorer-inner > * { min-width: 0; }
+  .explorer-row > * { min-width: 0; }
+  .explorer-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .explorer-search {
+    flex: 1 1 260px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    background: #fff; border: 1px solid rgba(19, 33, 27, 0.16); border-radius: 999px;
+  }
+  .explorer-search img { image-rendering: pixelated; }
+  .explorer-search:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(23, 114, 87, 0.15); }
+  .explorer-search input { flex: 1; border: 0; outline: none; font: inherit; padding: 10px 0; background: none; color: var(--text); min-width: 0; -webkit-appearance: none; }
+  .segmented { display: inline-flex; border: 1px solid rgba(19, 33, 27, 0.16); border-radius: 999px; overflow: hidden; background: #fff; }
+  .segmented button { border: 0; background: none; padding: 9px 14px; font: inherit; font-size: 0.93rem; cursor: pointer; color: var(--text); }
+  .segmented button + button { border-left: 1px solid rgba(19, 33, 27, 0.1); }
+  .segmented button[aria-pressed='true'] { background: var(--green); color: #fff; }
+  .filters { font-size: 0.88rem; }
+  .filter-label { color: var(--muted); margin-right: 2px; }
+  .filter-gap { width: 8px; }
+  .filter {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; cursor: pointer;
+    background: #fff; border: 1px solid rgba(19, 33, 27, 0.14); font: inherit; color: var(--text);
+  }
+  .filter img { width: 20px; height: 20px; image-rendering: pixelated; }
+  .filter[aria-pressed='true'] { background: var(--green); color: #fff; border-color: var(--green); }
+  .results-summary { margin: 0; font-size: 0.93rem; display: flex; gap: 12px; align-items: center; }
+  .results-summary button { border: 0; background: none; color: var(--green); cursor: pointer; font: inherit; text-decoration: underline; }
+  .results { list-style: none; margin: 6px 0 0; padding: 0 0 4px; display: flex; gap: 6px; overflow-x: auto; }
+  .results a {
+    display: grid; grid-template-columns: 32px auto; column-gap: 8px; align-items: center; white-space: nowrap;
+    padding: 6px 12px 6px 8px; border-radius: var(--radius-md); background: #fff; border: 1px solid var(--line);
+    color: var(--text); text-decoration: none; font-size: 0.9rem;
+  }
+  .results a:hover { border-color: var(--green); }
+  .results img { grid-row: span 2; width: 32px; height: 32px; image-rendering: pixelated; }
+  .results .r-name { font-weight: 700; }
+  .results .r-why { color: var(--muted); font-size: 0.82rem; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+
+  body.filtering .band-label { display: none; }
+  body.filtering .rank.no-match { display: none; }
+  .slot.miss img { opacity: 0.22; filter: grayscale(1); }
+  .slot.hit { box-shadow: inset var(--u) var(--u) 0 #373737, inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #fff, 0 0 0 2px #fff, 0 0 0 4px var(--green); z-index: 1; }
+
+  .band { margin-bottom: 40px; }
+  .band-label { margin: 0 0 14px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--green); display: flex; align-items: center; gap: 12px; }
+  .band-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .band-inner { display: grid; gap: 22px; }
+  .rank-row, .rank { scroll-margin-top: 230px; }
+
+  .rank {
+    padding: 22px 26px 24px; border-radius: var(--radius-xl); border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.86); box-shadow: var(--shadow-sm);
+  }
+  .rank-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 24px; margin-bottom: 16px; }
+  .rank-head h2 { font-size: 1.7rem; margin-bottom: 4px; }
+  .rank-head p { margin: 0; font-size: 0.97rem; color: var(--muted); }
+  .opens-label { display: block; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; font-size: 0.88rem; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: inherit; text-decoration: none; white-space: nowrap; }
+  .chip img { width: 22px; height: 22px; image-rendering: pixelated; }
+  a.chip:hover { border-color: var(--green); }
+  .rank-row { padding: calc(var(--u) * 7); }
+
+  .level h3 { font-size: 1.25rem; margin: 22px 0 10px; }
+  .level .small { font-size: 0.88rem; }
+  .facts { padding-left: 20px; margin: 0 0 12px; color: var(--muted); }
+  .facts li { margin-bottom: 6px; }
+  .gates .chip b { color: var(--green-deep); }
+
+  @media (max-width: 860px) {
+    .rank-head { grid-template-columns: 1fr; }
+    .rank { padding: 18px 10px; border-radius: var(--radius-lg); }
+    .route { display: none; }
+    .explorer { position: static; margin: 0 -12px 24px; padding: 10px 12px; }
+    .rank-row, .rank { scroll-margin-top: 76px; }
+    .rank-row { padding: calc(var(--u) * 4); }
+    .segmented button { padding: 8px 10px; }
+  }
+</style>

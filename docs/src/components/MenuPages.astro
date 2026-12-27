@@ -1,0 +1,21 @@
+---
+// A guide's pages and reference pages in the header: in the guide's own menu, and in the Guides menu of a narrow bar.
+import type { sections } from '../data/nav.js';
+
+interface Props {
+  section: (typeof sections)[number];
+  pageId?: string;
+}
+const { section, pageId } = Astro.props;
+---
+<ul class="menu-pages">
+  {section.pages.map((p) => (p.href
+    ? <li class="menu-link"><a href={p.href} aria-current={p.id === pageId ? 'page' : undefined}><b>{p.label}</b></a><span>{p.blurb}</span></li>
+    : <li><div class="planned"><b>{p.label}</b><span>{p.blurb}</span></div></li>))}
+</ul>
+{section.reference && (
+  <p class="menu-reference">
+    <span>Reference</span>
+    {section.reference.map((r) => (r.href ? <a href={r.href}>{r.label}</a> : <em>{r.label}</em>))}
+  </p>
+)}

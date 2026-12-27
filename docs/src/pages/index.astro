@@ -1,0 +1,170 @@
+---
+// The entry page: what search engines read (the title, the lead line, the numbers, the features, the guides and the
+// FAQ), with structured data built from the same site data.
+import Site from '../layouts/Site.astro';
+import { routes, hub, gallery, screens } from '../data/landing.js';
+import { launch, SITE, version, firstRelease, firstYear, downloads, minecraft, listings, releaseNotes } from '../data/release.js';
+import { features, alsoIncluded, faq, CHALLENGES, RANKS, LANGUAGES } from '../data/features.js';
+import { pageMeta } from '../data/meta.js';
+import '../styles/landing.css';
+
+const { title, description } = pageMeta('/');
+
+const numbers = [
+  { value: downloads, label: 'downloads', lead: true },
+  { value: String(CHALLENGES), label: 'challenges' },
+  { value: String(RANKS), label: 'ranks' },
+  { value: String(LANGUAGES), label: 'languages' },
+  { value: 'Free', label: 'and open source' },
+  { value: firstYear, label: 'first released', href: '/about/#history' },
+];
+// Answers may hold a link as HTML; the structured data takes their text.
+const plain = (html) => html.replace(/<[^>]+>/g, '');
+
+const software = {
+  '@type': 'SoftwareApplication',
+  '@id': `${SITE}#software`,
+  name: 'uSkyBlock',
+  alternateName: ['uSkyBlock Revived', 'Ultimate SkyBlock'],
+  description: 'An open-source Skyblock plugin for Minecraft servers running Paper or Spigot.',
+  applicationCategory: 'GameApplication',
+  applicationSubCategory: 'Minecraft server plugin',
+  operatingSystem: 'Cross-platform',
+  runtimePlatform: ['Paper', 'Spigot'],
+  softwareRequirements: `Paper or Spigot for Minecraft ${minecraft.range}, WorldEdit or FastAsyncWorldEdit, WorldGuard`,
+  softwareVersion: version,
+  datePublished: firstRelease,
+  releaseNotes: new URL(releaseNotes.href, SITE).href,
+  featureList: [...features.map((f) => f.title), ...alsoIncluded.map((a) => a.text)],
+  license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  url: SITE,
+  downloadUrl: launch.download.href,
+  sameAs: [...listings, 'https://www.wikidata.org/wiki/Q142228221'],
+  publisher: { '@id': `${SITE}#organization` },
+};
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization', '@id': `${SITE}#organization`, name: 'uSkyBlock', url: SITE,
+      logo: `${SITE}/brand/logo-512.png`,
+      sameAs: ['https://github.com/uskyblock', 'https://modrinth.com/organization/uskyblock', 'https://hangar.papermc.io/uSkyBlock'],
+    },
+    {
+      '@type': 'WebSite', '@id': `${SITE}#website`, url: SITE, name: 'uSkyBlock',
+      publisher: { '@id': `${SITE}#organization` },
+    },
+    { '@type': 'WebPage', '@id': `${SITE}#webpage`, url: SITE, name: title, description, isPartOf: { '@id': `${SITE}#website` }, about: { '@id': `${SITE}#software` } },
+    software,
+    {
+      '@type': 'FAQPage',
+      '@id': `${SITE}#faq`,
+      mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: plain(f.a) } })),
+    },
+  ],
+};
+---
+<Site>
+  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <div class="wrap landing">
+    <section class="lp-hero">
+      <div class="lp-copy">
+        <h1>uSkyBlock<span class="visually-hidden">:</span> <span class="lp-lead">Ultimate SkyBlock plugin for Paper and Spigot</span></h1>
+        <p class="lp-support">
+          The classic Skyblock you know. Free and open source, actively maintained, for Minecraft {minecraft.latest}.
+          {CHALLENGES} challenges in {RANKS} ranks, island levels, parties, a nether island for every island,
+          {LANGUAGES} languages, and more.
+        </p>
+        <p class="lp-support">
+          Start on a small floating island, build it into something thriving, complete challenges, and team up with
+          other players to push your island further.
+        </p>
+        <p class="lp-actions"><a class="button" href={launch.download.href}>{launch.download.label}</a><a class="button secondary" href="/admins/">Setup guide</a></p>
+      </div>
+      <img class="lp-art" src="/brand/hero-1280.webp" srcset="/brand/hero-640.webp 640w, /brand/hero-1280.webp 1280w"
+           sizes="(max-width: 760px) 100vw, 520px" width="1280" height="720" loading="lazy"
+           alt="Five Minecraft players starting a Skyblock island in uSkyBlock" />
+    </section>
+
+    <ul class="numbers" aria-label="uSkyBlock in numbers">
+      {numbers.map((n) => {
+        const item = <><b>{n.value}</b><span>{n.label}</span></>;
+        return <li class:list={{ lead: n.lead }}>{n.href ? <a href={n.href}>{item}</a> : item}</li>;
+      })}
+    </ul>
+
+    <section class="shell lp-why" id="features">
+      <h2>What uSkyBlock brings to your server</h2>
+      <div class="lp-why-grid">
+        {features.map((f) => (
+          <div class="lp-why-card">
+            <img src={`/icons/${f.icon}.png`} alt="" width="32" height="32" loading="lazy" />
+            <h3><a href={f.href}>{f.title}</a></h3>
+            <p>{f.copy}</p>
+          </div>
+        ))}
+      </div>
+      <div class="lp-screens">
+        {screens.map((s) => (
+          <figure>
+            <img src={`/assets/press/uskyblock-${s.image}-800.webp`} srcset={`/assets/press/uskyblock-${s.image}-800.webp 800w, /assets/press/uskyblock-${s.image}-1600.webp 1600w`}
+                 sizes="(max-width: 720px) 100vw, 600px" width="800" height="450" alt={s.alt} loading="lazy" />
+            <figcaption>{s.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <h3 class="also-title">Also included</h3>
+      <ul class="also">
+        {alsoIncluded.map((a) => <li><a href={a.href}>{a.text}</a></li>)}
+      </ul>
+    </section>
+
+    <section class="shell lp-gallery" id="gallery">
+      <h2>From one tree to a city in the sky</h2>
+      <p>Islands players built with uSkyBlock.</p>
+      <div class="lp-gallery-grid">
+        {gallery.map((g) => (
+          <figure>
+            <img src={`/assets/press/uskyblock-${g.image}-800.webp`} srcset={`/assets/press/uskyblock-${g.image}-800.webp 800w, /assets/press/uskyblock-${g.image}-1600.webp 1600w`}
+                 sizes="(max-width: 980px) 50vw, 300px" width="800" height="450" alt={g.alt} loading="lazy" />
+            <figcaption>{g.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p class="lp-actions"><a class="button" href={launch.download.href}>{launch.download.label}</a><a class="button secondary" href="/admins/">Set up your server</a></p>
+    </section>
+
+    <section class="dark-shell lp-guides" id="guides">
+      <h2>Guides</h2>
+      <div class="lp-guide-grid">
+        {routes.map((r) => (
+          <div class:list={['lp-guide', r.featured && 'featured']}><h3>{r.title}</h3><p>{r.copy}</p><a class="lp-cta" href={r.href}>{r.cta}</a></div>
+        ))}
+      </div>
+    </section>
+
+    <section class="lp-faq" id="faq">
+      <h2>Questions</h2>
+      <div class="faq-list">
+        {faq.map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p><Fragment set:html={f.a} />{f.link && <> <a href={f.link.href}>{f.link.label}</a></>}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="dark-shell lp-hub">
+      <h2>Project hub</h2>
+      <div class="lp-hub-grid">
+        {hub.map((h) => (
+          <div class="lp-guide"><h3><a href={h.href === '/#guides' ? '#guides' : h.href}>{h.title}</a></h3><p>{h.copy}</p></div>
+        ))}
+      </div>
+    </section>
+  </div>
+</Site>

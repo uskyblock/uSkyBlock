@@ -1,0 +1,169 @@
+---
+// The press kit: what a writer or video maker needs to cover uSkyBlock without asking. Descriptions in three lengths,
+// the facts, the official links, and the screenshots, artwork and icon to download. The counts and versions come from
+// the release data and the plugin's files, as on the entry page, so the kit says what the current release ships.
+import Site from '../layouts/Site.astro';
+import Next from '../components/Next.astro';
+import { version, downloads, firstYear, minecraft, listings, launch } from '../data/release.js';
+import { CHALLENGES, RANKS, LANGUAGES } from '../data/features.js';
+import { gallery, screens } from '../data/landing.js';
+import '../styles/prose.css';
+
+// The listings in release.js are addresses only; these are the names the kit shows for them.
+const LISTING_NAMES = {
+  'github.com': 'GitHub: source code and releases',
+  'modrinth.com': 'Modrinth',
+  'hangar.papermc.io': 'Hangar',
+  'www.spigotmc.org': 'SpigotMC',
+  'dev.bukkit.org': 'DevBukkit',
+  'www.curseforge.com': 'CurseForge',
+};
+const officialLinks = listings.map((href) => ({ href, name: LISTING_NAMES[new URL(href).host] }));
+
+// What others will repeat about uSkyBlock, so it says what the plugin is and where it is strong, in facts a reader
+// can check: the classic game, challenges as its core, everything in one plugin, maintained, free. No superlatives
+// and no claims about other plugins. The facts also answer what articles get wrong: the Spigot name and the
+// dependencies.
+const sentence = `uSkyBlock is a free, open-source Skyblock plugin for Paper and Spigot servers, first released in ${firstYear} as Ultimate SkyBlock.`;
+const short =
+  `uSkyBlock is a free, open-source Skyblock plugin for Minecraft servers on Paper and Spigot, developed since ` +
+  `${firstYear}. Players start on a small island in the void and grow it, alone or with friends, through ` +
+  `${CHALLENGES} challenges in ${RANKS} ranks. Parties, island levels, warps, biomes and a skyblock Nether are built in.`;
+const long = [
+  `uSkyBlock brings the classic Skyblock game to Minecraft servers on Paper and Spigot. Each player or party starts on ` +
+    `a small island in the void with a tree and a chest, and builds it up into farms, houses and whole cities in the sky.`,
+  `Challenges carry the game: ${CHALLENGES} of them in ${RANKS} ranks, from the first cobblestone generator onwards, ` +
+    `with island levels and a top list to compare islands. Parties, warps, visitor controls, island biomes and a ` +
+    `skyblock Nether are built in, so a server runs Skyblock with one plugin rather than a set of addons. Admins can ` +
+    `change the challenges, island templates, limits and every message, and the plugin is available in ${LANGUAGES} languages.`,
+  `uSkyBlock is free and open source under the GNU GPLv3, with no paid version. Talabrek first released it as ` +
+    `Ultimate SkyBlock in ${firstYear}. A line of maintainers has carried it on since, and it has more than ` +
+    `${downloads.replace(/\+$/, '')} downloads.`,
+];
+const glance = [
+  'Classic Skyblock: one small island in the void, grown alone or with a party',
+  `${CHALLENGES} challenges in ${RANKS} ranks, island levels and an island top list`,
+  'Parties, warps, visitor trust, ban and lock, island biomes and a skyblock Nether, all in one plugin',
+  'Challenges, island templates, limits and messages can all be changed; PlaceholderAPI, Vault and a developer API',
+  `Available in ${LANGUAGES} languages`,
+  'Free and open source (GNU GPLv3), with no paid version, and maintained for current Minecraft',
+];
+
+// The homepage's screenshots and the challenge menu, in public/assets/press/ (see landing.js).
+const screenshots = [...gallery, ...screens];
+---
+<Site>
+  <div class="wrap">
+    <section class="page-hero guide-hero">
+      <div>
+        <p class="eyebrow">Press kit</p>
+        <h1>uSkyBlock press kit</h1>
+        <p class="lead">
+          Writing about uSkyBlock or showing it in a video? Use anything on this page: the descriptions, the facts, the
+          screenshots, the artwork and the icon. There is no need to ask. A link to uskyblock.org is appreciated.
+        </p>
+      </div>
+    </section>
+    <article class="prose">
+      <h2 id="descriptions">Descriptions</h2>
+      <p>Copy them as they are or shorten them.</p>
+      <h3>In one sentence</h3>
+      <blockquote><p>{sentence}</p></blockquote>
+      <h3>Short, about 50 words</h3>
+      <blockquote><p>{short}</p></blockquote>
+      <h3>Long, about 150 words</h3>
+      <blockquote class="press-long">{long.map((p) => <p>{p}</p>)}</blockquote>
+
+      <h2 id="at-a-glance">At a glance</h2>
+      <ul>{glance.map((g) => <li>{g}</li>)}</ul>
+      <h2 id="good-to-know">Good to know</h2>
+      <ul>
+        <li><strong>The name.</strong> uSkyBlock is short for Ultimate SkyBlock. On SpigotMC it is listed as "uSkyBlock Revived".</li>
+        <li><strong>Where it runs.</strong> Spigot, Paper and Paper forks such as Purpur.</li>
+        <li><strong>It is maintained.</strong> The current release runs on Minecraft {minecraft.latest}, and new releases follow new Minecraft versions.</li>
+      </ul>
+
+      <h2 id="facts">Facts</h2>
+      <table>
+        <tbody>
+          <tr><th scope="row">Name</th><td>uSkyBlock, written with a small u. Short for Ultimate SkyBlock</td></tr>
+          <tr><th scope="row">Current version</th><td>{version} (<a href={launch.download.href}>see releases</a>)</td></tr>
+          <tr><th scope="row">Minecraft</th><td>{minecraft.range}</td></tr>
+          <tr><th scope="row">Server software</th><td>Spigot, Paper and Paper forks such as Purpur</td></tr>
+          <tr><th scope="row">Dependencies</th><td>WorldEdit and WorldGuard</td></tr>
+          <tr><th scope="row">Price and licence</th><td>Free, GNU GPLv3</td></tr>
+          <tr><th scope="row">First released</th><td>{firstYear}, as Talabrek's Ultimate SkyBlock (<a href="/about/#history">history</a>)</td></tr>
+          <tr><th scope="row">Downloads</th><td>{downloads}, across all listings</td></tr>
+          <tr><th scope="row">Challenges</th><td>{CHALLENGES} in {RANKS} ranks</td></tr>
+          <tr><th scope="row">Languages</th><td>{LANGUAGES}</td></tr>
+          <tr><th scope="row">Maintainer</th><td>minoneer, since 2024 (<a href="/about/#maintainers">who maintains it</a>)</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="links">Official links</h2>
+      <p>The website is <a href="https://uskyblock.org">uskyblock.org</a>. The releases are on:</p>
+      <ul>
+        {officialLinks.map((l) => <li><a href={l.href}>{l.name}</a></li>)}
+      </ul>
+      <p>The rlf/uSkyBlock repository on GitHub is no longer updated.</p>
+
+      <h2 id="screenshots">Screenshots</h2>
+      <p>Islands players built with uSkyBlock, and the challenge menu. Each one links to its
+        full-size original.</p>
+    </article>
+    <div class="press-grid">
+      {screenshots.map((s) => (
+        <figure>
+          <a href={`/assets/press/uskyblock-${s.image}.jpg`}>
+            <img src={`/assets/press/uskyblock-${s.image}-800.webp`} srcset={`/assets/press/uskyblock-${s.image}-800.webp 800w, /assets/press/uskyblock-${s.image}-1600.webp 1600w`}
+                 sizes="(max-width: 700px) 100vw, 540px" width="800" height="450" alt={s.alt} loading="lazy" />
+          </a>
+          <figcaption>{s.caption} · <a href={`/assets/press/uskyblock-${s.image}.jpg`}>2880 × 1800, JPEG</a></figcaption>
+        </figure>
+      ))}
+    </div>
+
+    
+    <article class="prose">
+      <h2 id="logo">Artwork and icon</h2>
+    </article>
+    <div class="press-grid press-logos">
+      <figure>
+        <a href="/brand/island.svg"><img src="/brand/island.svg" alt="The uSkyBlock icon, a floating island" width="160" height="160" /></a>
+        <figcaption>Icon · <a href="/brand/island.svg">SVG</a> · <a href="/brand/logo-512.png">512 × 512, PNG</a></figcaption>
+      </figure>
+      <figure>
+        <a href="/social/uskyblock-hero-720p.jpg"><img src="/social/uskyblock-hero-720p.jpg" alt="Five Minecraft players starting a Skyblock island in uSkyBlock" width="1280" height="720" loading="lazy" /></a>
+        <figcaption>Banner · <a href="/social/uskyblock-hero-720p.jpg">1280 × 720, JPEG</a></figcaption>
+      </figure>
+    </div>
+    <article class="prose">
+      <h2 id="contact">Questions</h2>
+      <p>
+        Something missing or wrong here? <a href="https://github.com/uskyblock/uSkyBlock/issues">Open an issue on GitHub</a>.
+      </p>
+    </article>
+    <Next
+      next={{ href: '/admins/', label: 'Install and set up uSkyBlock', text: 'The setup guide for your skyblock server.' }}
+      related={[
+        { href: '/about/', label: 'About and history', icon: 'book' },
+        { href: '/admins/', label: 'Set up your server', icon: 'crafting_table' },
+      ]} />
+  </div>
+</Site>
+
+<style>
+  .press-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; max-width: 1100px; margin: 0.4rem 0 2rem; }
+  .press-grid figure { margin: 0; }
+  .press-grid img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); }
+  .press-grid figcaption { margin-top: 0.45rem; color: var(--muted); font-size: 0.95rem; }
+  .press-grid > figure > a:first-child { display: block; }
+  /* The icon sits on a tinted tile of the artwork's shape, so the row lines up. */
+  .press-logos > figure:first-child > a:first-child { background: var(--green-soft); border-radius: var(--radius-md); padding: 1.2rem; aspect-ratio: 16 / 9; }
+  .press-logos > figure:first-child img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+  .prose .press-long p + p { margin-top: 0.8em; }
+  .prose th[scope='row'] { white-space: nowrap; }
+  @media (max-width: 700px) {
+    .press-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

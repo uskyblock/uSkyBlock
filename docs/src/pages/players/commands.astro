@@ -1,0 +1,131 @@
+---
+// The player-command reference, written from the command reference (src/reference/commands.md). Every /is, /c and
+// chat command shows up; the grouping only decides where, and a command the groups don't know lands under "More".
+import Site from '../../layouts/Site.astro';
+import Next from '../../components/Next.astro';
+import { islandCommands, challengeCommands, chatCommands, verbOf } from '../../data/commands.js';
+
+const GROUPS = [
+  { id: 'island', title: 'Your island', page: '/players/island/', more: 'How your island works', verbs: ['create', 'auto', 'home', 'sethome', 'spawn', 'biome', 'restart', 'leave'] },
+  { id: 'party', title: 'Your party', page: '/players/parties/#party', more: 'How parties work', verbs: ['invite', 'accept', 'reject', 'party', 'perm', 'makeleader', 'kick'] },
+  { id: 'visitors', title: 'Visitors', page: '/players/parties/#visitors', more: 'How warps and visitors work', verbs: ['setwarp', 'togglewarp', 'warp', 'trust', 'untrust', 'lock', 'unlock', 'ban', 'unban', 'log'] },
+  { id: 'level', title: 'Level and the top list', page: '/players/challenges/#level', more: 'How the island level works', verbs: ['level', 'info', 'limits', 'top'] },
+];
+
+// A verb can have several rows (/is party, /is party invites, ...): each goes with its verb's group.
+const grouped = GROUPS.map((g) => ({
+  ...g,
+  rows: g.verbs.flatMap((v) => islandCommands.filter((c) => verbOf(c.command) === v)),
+}));
+const known = new Set(GROUPS.flatMap((g) => g.verbs));
+const more = islandCommands.filter((c) => !known.has(verbOf(c.command)));
+
+const code = (command) => command.replace(/</g, '‹').replace(/>/g, '›');
+---
+<Site pageId="commands">
+  <div class="wrap">
+    <section class="page-hero text-only">
+      <div>
+        <p class="eyebrow"><a href="/players/">Player guide</a> · Reference</p>
+        <h1>Skyblock player commands: /is and /c</h1>
+        <p class="lead">
+          You can do most things in menus: <code>/is</code> opens your island menu and <code>/c</code>
+          opens challenges. If you prefer commands, this page lists them all. In game, <code>/is help</code>
+          shows the commands available to you.
+        </p>
+      </div>
+    </section>
+
+    {grouped.map((g) => (
+      <section class="section" id={g.id}>
+        <div class="group-head"><h2>{g.title}</h2><a href={g.page}>{g.more}</a></div>
+        <table class="commands">
+          <thead class="visually-hidden"><tr><th>Command</th><th>What it does</th><th>Who</th></tr></thead>
+          <tbody>
+            {g.rows.map((c) => (
+              <tr><td><code>{code(c.command)}</code></td><td>{c.what}</td><td class="who">{c.who}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    ))}
+
+    <section class="section" id="challenges">
+      <div class="group-head"><h2>Challenges</h2><a href="/players/challenges/">How challenges work</a></div>
+      <table class="commands">
+          <thead class="visually-hidden"><tr><th>Command</th><th>What it does</th><th>Who</th></tr></thead>
+        <tbody>
+          {challengeCommands.map((c) => (
+            <tr><td><code>{code(c.command)}</code></td><td>{c.what}</td><td class="who">{c.who}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    {chatCommands.length > 0 && (
+      <section class="section" id="chat">
+        <div class="group-head"><h2>Chat</h2><a href="/players/parties/#chat">How island chat works</a></div>
+        <table class="commands">
+          <thead class="visually-hidden"><tr><th>Command</th><th>What it does</th><th>Who</th></tr></thead>
+          <tbody>
+            {chatCommands.map((c) => (
+              <tr><td><code>{code(c.command)}</code></td><td>{c.what}</td><td class="who">{c.who}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )}
+
+    {more.length > 0 && (
+      <section class="section" id="more">
+        <div class="group-head"><h2>More</h2></div>
+        <table class="commands">
+          <thead class="visually-hidden"><tr><th>Command</th><th>What it does</th><th>Who</th></tr></thead>
+          <tbody>
+            {more.map((c) => (
+              <tr><td><code>{code(c.command)}</code></td><td>{c.what}</td><td class="who">{c.who}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )}
+
+    <section class="section shell notes">
+      <h2>Good to know</h2>
+      <ul>
+        <li><code>/island</code> works for <code>/is</code>, and <code>/challenges</code> for <code>/c</code>. <code>/islandtalk</code> works for <code>/it</code>, <code>/partytalk</code> for <code>/ptk</code>.</li>
+        <li>Replace ‹player› with a player's name. Arguments in [square brackets] are optional.</li>
+        <li>Restarting and leaving ask you to run the command again to confirm.</li>
+        <li>The "Who" column shows who can use each command. Some actions need permission from the leader.</li>
+      </ul>
+    </section>
+
+    <Next
+      next={{ href: '/players/', label: 'Start playing', text: 'Your island, /is, and what to do first.' }}
+      related={[
+        { href: '/players/island/', label: 'Your island', icon: 'oak_door' },
+        { href: '/players/parties/', label: 'Parties and visitors', icon: 'player_head' },
+        { href: '/players/challenges/', label: 'Challenges and level', icon: 'diamond_ore' },
+      ]} />
+  </div>
+</Site>
+
+<style>
+  .text-only { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
+  code { font: 0.95em var(--mc); background: rgba(19, 33, 27, 0.06); padding: 1px 5px; border-radius: 4px; }
+  .group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .group-head h2 { font-size: 1.5rem; margin: 0 0 8px; }
+  .group-head a { font-size: 0.92rem; font-weight: 600; white-space: nowrap; }
+  .commands { width: 100%; border-collapse: collapse; }
+  .commands td { padding: 9px 10px; border-bottom: 1px solid rgba(19, 33, 27, 0.06); vertical-align: top; }
+  .commands td:first-child { width: 40%; }
+  .commands code { background: none; padding: 0; font-size: 1rem; color: var(--green-deep); overflow-wrap: anywhere; }
+  .who { color: var(--muted); font-size: 0.9rem; white-space: nowrap; width: 1%; }
+  .notes ul { margin: 0; padding-left: 20px; }
+  .notes li { margin-bottom: 6px; }
+  @media (max-width: 700px) {
+    .commands tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px solid rgba(19, 33, 27, 0.06); }
+    .commands td { border: 0; padding: 2px 4px; width: auto !important; }
+    .commands td:first-child { grid-column: 1 / -1; }
+  }
+</style>

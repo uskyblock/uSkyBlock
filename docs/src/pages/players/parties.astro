@@ -1,0 +1,200 @@
+---
+// Parties and visitors: your party (invite, join, members and their permissions, the leader, chat) and visitors (the
+// warp, visiting others, keeping control). Facts from the party menu (SkyBlockMenu), the island and chat commands,
+// InviteHandler and the default config.yml.
+import Site from '../../layouts/Site.astro';
+import Next from '../../components/Next.astro';
+import Cmd from '../../components/Cmd.astro';
+import Gui from '../../components/Gui.astro';
+import { islandMenuButtons } from '../../data/screens.js';
+import { pageHref } from '../../data/nav.js';
+
+// Names in the examples are made up; no real player is shown.
+const leader = 'Steve';
+const member = 'Alex';
+
+// The Island Group Members menu (SkyBlockMenu.displayPartyGUI), the leader's view: the leader, and a member who may
+// invite players.
+const PERMISSIONS = ["change the island's biome.", "toggle the island's lock.", "set the island's warp.", "toggle the island's warp.",
+  'invite others to the island.', 'kick others from the island.'];
+const can = (perm, has) => [{ text: has ? 'Can' : 'Cannot', color: has ? 'green' : 'red' }, { text: ` ${perm}`, color: 'gray' }];
+const head = (slot, name, isLeader, has) => ({
+  slot, icon: 'player_head',
+  tip: {
+    title: [{ text: name, color: 'aqua' }, { text: "'s permissions", color: 'white' }],
+    lines: [[{ text: isLeader ? 'Leader' : 'Member', color: isLeader ? 'green' : 'aqua' }], ...PERMISSIONS.map((p, i) => can(p, isLeader || has.includes(i))),
+      [{ text: "Click to change this player's permissions.", color: 'aqua' }]],
+  },
+});
+const group = [
+  { slot: 0, icon: 'oak_sign', tip: { title: [{ text: 'Island Group Members', color: 'green' }], lines: [
+    [{ text: 'Group members: ', color: 'gray' }, { text: '2', color: 'green' }, { text: '/', color: 'gray' }, { text: '4', color: 'aqua' }],
+    [{ text: 'More players can be invited to this island.', color: 'green' }],
+    ...["Hover over a player's icon to", 'view their permissions. The', 'leader can change permissions', "by clicking a player's icon."].map((l) => [{ text: l, color: 'gray' }]),
+  ] } },
+  head(1, leader, true, []),
+  head(2, member, false, [4]),
+];
+const menu = (...icons) => islandMenuButtons(...icons).map((b) => ({ ...b, href: pageHref(b.page) }));
+---
+<Site pageId="parties">
+  <div class="wrap">
+    <section class="page-hero">
+      <div>
+        <p class="eyebrow"><a href="/players/">Player guide</a> · Parties and visitors</p>
+        <h1>Skyblock parties: play with friends</h1>
+        <p class="lead">
+          Invite friends into your party to build and complete challenges together, or open your island to visitors.
+          You choose who can visit and who can build.
+        </p>
+        <p class="jump">
+          <a href="#party">Your party</a><a href="#chat">Island chat</a><a href="#open">Open your island</a><a href="#visit">Visit others</a><a href="#control">Manage visitors</a>
+        </p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <Gui title="Island Menu" rows={1} buttons={menu('player_head', 'iron_bars', 'end_stone', 'writable_book')} />
+      </div>
+    </section>
+
+    <h2 class="part" id="party-part">Your party</h2>
+
+    <section id="party" class="section shell split">
+      <div>
+        <h3>Invite a friend</h3>
+        <p>
+          The island leader invites a player with <Cmd>/is invite</Cmd> followed by their name. By default, an island
+          can have up to four members, including its leader; your server may set a different limit.
+        </p>
+        <p>
+          Your friend has two minutes to respond with <Cmd>/is accept</Cmd> or <Cmd>/is reject</Cmd>.
+          <Cmd>/is party invites</Cmd> shows the pending invites, and the leader withdraws one with <Cmd>/is party uninvite</Cmd>.
+        </p>
+        <p class="muted">
+          Joining an island deletes your friend's own island, if they have one, and clears their inventory.
+        </p>
+      </div>
+      <div class="art">
+        <div class="chatlog">
+          <p><span style="color:#55ff55">You joined an island. </span><span style="color:#aaaaaa">Use /is party to see the other members.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section split flip">
+      <div>
+        <h3>Member permissions</h3>
+        <p>
+          All members can build on the island and share its challenge progress and level. Six permissions decide who
+          can also change the biome, toggle the lock, set the warp, toggle the warp, and invite or kick players.
+          New members have none of them.
+        </p>
+        <p>
+          As the leader, open Island Group in the island menu, or use <Cmd>/is party</Cmd>, and click a member to
+          change their permissions. <Cmd>/is perm</Cmd> shows and changes them in chat.
+        </p>
+        <p class="muted">
+          The leader has all island permissions, and is the only member who can restart the island or hand on the
+          lead with <Cmd>/is makeleader</Cmd>.
+        </p>
+      </div>
+      <div class="art">
+        <Gui title="Island Group Members" rows={2} buttons={group} />
+        <p class="caption">A party whose member can invite players. Hover or tap a head for details.</p>
+      </div>
+    </section>
+
+    <section id="chat" class="section shell split">
+      <div>
+        <h3>Island chat</h3>
+        <p>Use <Cmd>/ptk</Cmd> followed by a message to talk to your party, wherever they are. <code>/partytalk</code> works too.</p>
+        <p>Use <Cmd>/it</Cmd> to talk to everyone on your current island, including visitors. <code>/islandtalk</code> works too.</p>
+      </div>
+      <div class="art">
+        <div class="chatlog">
+          <p><span style="color:#5555ff">PARTY </span><span style="color:#fff">Alex </span><span style="color:#fff">&gt;</span><span style="color:#55ffff"> the iron farm is running</span></p>
+          <p><span style="color:#5555ff">SKY </span><span style="color:#fff">Alex </span><span style="color:#fff">&gt;</span><span style="color:#ff55ff"> welcome to our island!</span></p>
+        </div>
+        <p class="caption">Party chat, then a message to everyone on the island.</p>
+      </div>
+    </section>
+
+    <h2 class="part" id="visitors">Visitors</h2>
+
+    <section id="open" class="section split flip">
+      <div>
+        <h3>Open your island</h3>
+        <p>
+          A warp lets visitors teleport to your island. Stand where you want them to arrive and use
+          <Cmd>/is setwarp</Cmd>, or Change Warp Location in the island menu. Then <Cmd>/is togglewarp</Cmd>, or Island
+          Warp in the island menu, opens the warp, and closes it again.
+        </p>
+        <p class="muted">
+          Your party receives a message when a visitor arrives by warp. Visitors can explore but cannot build,
+          trample crops, hurt your animals or monsters, shear, hatch eggs, trade with your villagers, or drop items.
+          They take no fall or fire damage.
+        </p>
+      </div>
+      <div class="art">
+        <Gui title="Island Menu" rows={1} buttons={menu('end_stone', 'hopper')} />
+        <p class="caption">Island Warp and Change Warp Location in the island menu.</p>
+      </div>
+    </section>
+
+    <section id="visit" class="section shell split">
+      <div>
+        <h3>Visit other islands</h3>
+        <p>
+          Use <Cmd>/is warp</Cmd> followed by a player's name to visit their island, when its warp is open.
+        </p>
+        <p>
+          <Cmd>/is top</Cmd> shows the best islands, ordered by <a href="/players/challenges/#level">level</a>.
+          When you arrive on an island, a message tells you whose it is.
+        </p>
+      </div>
+    </section>
+
+    <section id="control" class="section split flip">
+      <div>
+        <h3>Manage visitors</h3>
+        <ul class="facts">
+          <li><b>Trust</b> (<Cmd>/is trust</Cmd>) lets a player build without joining your party. <Cmd>/is trust</Cmd> alone lists who you trust and who trusts you.</li>
+          <li><b>Lock</b> (<Cmd>/is lock</Cmd>, or Island Lock in the island menu) allows only your party and trusted players to enter.</li>
+          <li><b>Ban</b> (<Cmd>/is ban</Cmd>) blocks a particular player from entering; <Cmd>/is kick</Cmd> sends a visitor to the spawn now.</li>
+          <li><b>Island Log</b> (<Cmd>/is log</Cmd>) records activity such as members joining or leaving and changes to the biome or warp.</li>
+        </ul>
+      </div>
+      <div class="art">
+        <Gui title="Island Menu" rows={1} buttons={menu('iron_bars', 'writable_book')} />
+        <p class="caption">Island Lock and Island Log in the island menu.</p>
+      </div>
+    </section>
+
+    <Next
+      next={{ href: '/players/mechanics/', label: 'Mechanics', text: 'The cobblestone generator, the nether island, fortress mobs and guardian temples.' }}
+      related={[
+        { href: '/players/island/', label: 'Your island: home, biome, starting over', icon: 'oak_door' },
+        { href: '/players/challenges/#level', label: 'Island levels and the top list', icon: 'experience_bottle' },
+        { href: '/players/commands/', label: 'All player commands', icon: 'writable_book' },
+      ]} />
+  </div>
+</Site>
+
+<style>
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .jump a { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+  .jump a:hover { border-color: var(--green); }
+  .hero-art { justify-self: center; }
+  .part { margin: 8px 0 18px; font-size: clamp(1.8rem, 3.4vw, 2.4rem); scroll-margin-top: 84px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 40px; align-items: center; }
+  .split.flip { padding: 0 30px; }
+  .art { display: grid; gap: 8px; justify-items: start; }
+  .caption { font-size: 0.88rem; color: var(--muted); margin: 0; max-width: 27.6em; }
+  .facts { padding-left: 20px; margin: 0 0 12px; }
+  .facts li { margin-bottom: 8px; }
+  .chatlog { display: grid; gap: 4px; padding: 10px 12px 8px; min-width: min(100%, 360px); background: rgba(19, 33, 27, 0.82); border-radius: 4px; }
+  .chatlog p { margin: 0; font: 15px/1.35 var(--mc); text-shadow: 2px 2px 0 #3f3f3f; }
+  @media (max-width: 900px) {
+    .split, .split.flip { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 0; }
+    .hero-art { display: none; }
+  }
+</style>

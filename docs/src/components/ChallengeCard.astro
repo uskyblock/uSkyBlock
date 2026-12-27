@@ -1,0 +1,92 @@
+---
+// The full card of one challenge: what it needs and what it gives, the first time and on repeats.
+import Slot from './Slot.astro';
+import { nameText } from '../lib/lore.js';
+import { repeatAmount } from '../lib/challenges.js';
+
+const { rank, challenge: c, open = false } = Astro.props;
+
+const tip = (text, color = 'white') => ({ title: [{ text, color }], lines: [] });
+const pct = (chance) => `${parseFloat((chance * 100).toFixed(1))}%`;
+const slot = (e) => ({ icons: [e.icon], amount: e.amount, text: `${e.amount} ${e.name}`, glint: e.glint });
+
+const needs = [
+  c.requiredItems.length && {
+    label: c.takeItems ? 'Hand in' : 'Have in your inventory (you keep them)',
+    slots: c.requiredItems.map(slot),
+  },
+  c.requiredBlocks.length && { label: `Build on your island, within ${c.radius} blocks of you`, slots: c.requiredBlocks.map(slot) },
+  c.requiredEntities.length && { label: `Bring near you, within ${c.radius} blocks`, slots: c.requiredEntities.map(slot) },
+  c.type === 'islandLevel' && {
+    label: 'Reach island level',
+    slots: [{ icons: ['experience_bottle'], amount: c.requiredLevel, text: `Island level ${c.requiredLevel}` }],
+    level: c.requiredLevel,
+  },
+].filter(Boolean);
+
+// A requirement that changes with each repeat (cobblestone:64;+2), until the repeats reset.
+const changing = c.requiredItems.filter((e) => e.repeat);
+const repeatNote = c.repeat && changing.length
+  ? `Each repeat asks for more, until the repeats reset: the second time ${changing.map((e) => `${repeatAmount(e, 1)} ${e.name}`).join(', ')}.`
+  : null;
+
+const rewardSlots = (reward) => reward.items.map((i) => ({
+  icons: [i.icon], count: i.amount, chance: i.chance < 1 ? pct(i.chance) : null,
+  text: `${i.chance < 1 ? `${pct(i.chance)} chance of ` : ''}${i.amount} ${i.name}`, glint: i.glint,
+}));
+
+const kind = c.type === 'onPlayer' ? (c.takeItems ? 'Takes the items' : 'You keep the items')
+  : c.type === 'islandLevel' ? 'Checks your level' : 'Checks your island';
+const byId = new Map(rank.challenges.map((x) => [x.id, x]));
+const opensAfter = c.requiredChallenges.map((id) => byId.get(id)).filter(Boolean);
+---
+<section class="card" id={c.id} data-card={c.id} hidden={!open} aria-label={nameText(c.name)}>
+  <header class="card-head">
+    <Slot lazy icon={c.icon} class="big" />
+    <div>
+      <h3>{nameText(c.name)}</h3>
+      <p class="card-meta">
+        <span>{nameText(rank.name)}</span>
+        <span>{c.repeat ? 'Repeatable' : 'Once'}</span>
+        <span>{kind}</span>
+      </p>
+    </div>
+    <button class="card-close" type="button" aria-label="Close">×</button>
+  </header>
+  {c.description && <p class="card-desc">{c.description}</p>}
+  {opensAfter.length > 0 && (
+    <p class="card-after">Opens after {opensAfter.map((o, i) => <>{i > 0 && ', '}<a href={`#${o.id}`}>{nameText(o.name)}</a></>)}.</p>
+  )}
+  <div class="card-cols">
+    <div>
+      <p class="card-col-label">You need</p>
+      {needs.map((group) => (
+        <div class="group">
+          <p class="group-label">{group.label}</p>
+          <div class="slots">
+            {group.slots.map((s) => (
+              <Slot lazy icons={s.icons} count={s.amount > 1 && !group.level ? s.amount : undefined} tip={tip(s.text, 'aqua')} glint={s.glint} />
+            ))}
+            {group.level && <span class="xp mc">Level {group.level}</span>}
+          </div>
+        </div>
+      ))}
+      {repeatNote && <p class="group-note">{repeatNote}</p>}
+    </div>
+    <div>
+      <p class="card-col-label">You get</p>
+      {[['first', c.repeat ? 'The first time' : 'Once', c.first], ['repeat', 'Each repeat', c.repeat]].filter(([, , r]) => r).map(([key, label, reward]) => (
+        <div class="group" data-reward={key}>
+          <p class="group-label">{label}</p>
+          <p class="group-note">{nameText(reward.text)}</p>
+          <div class="slots">
+            {rewardSlots(reward).map((s) => <Slot lazy icons={s.icons} count={s.count} chance={s.chance} tip={tip(s.text, 'green')} glint={s.glint} />)}
+            {reward.xp > 0 && <span class="xp mc">+{reward.xp} XP</span>}
+            {reward.currency > 0 && <span class="money">and {reward.currency.toLocaleString('en')} money, with an economy plugin</span>}
+          </div>
+          {reward.biomes.length > 0 && <p class="biome">Unlocks the biome {reward.biomes.join(', ')} for <span class="mc-inline">/is biome</span></p>}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

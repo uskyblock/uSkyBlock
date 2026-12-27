@@ -1,0 +1,24 @@
+---
+// The frame of an admin reference page: the site frame and a compact title block; the page brings its tables.
+import Site from '../layouts/Site.astro';
+import Next from './Next.astro';
+import '../styles/prose.css';
+import '../styles/reference.css';
+
+const { title, pageId, lead, next, related = [] } = Astro.props;
+---
+<Site pageId={pageId}>
+  <div class="wrap">
+    <section class="page-hero guide-hero">
+      <div>
+        <p class="eyebrow"><a href="/admins/">Admin guide</a> · Reference</p>
+        <h1>{title}</h1>
+        {lead && <p class="lead">{lead}</p>}
+      </div>
+    </section>
+    <div class="reference">
+      <slot />
+    </div>
+    {next && <Next next={next} related={related} />}
+  </div>
+</Site>

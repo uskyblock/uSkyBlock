@@ -1,0 +1,5 @@
+---
+// A command as it looks typed into the game's chat. Click copies it.
+const text = (await Astro.slots.render('default')).trim();
+---
+<button type="button" class="cmd" data-copy={text} title="Click to copy">{text}</button>

@@ -1,0 +1,31 @@
+---
+// A text page of a guide, written in Markdown: the site frame, the title block, the prose, and the next step.
+// Frontmatter: title (the h1; the <title> and description are in src/data/meta.js), pageId, eyebrow, lead, next {href, label, text}, related [{href, label, icon}].
+import Site from './Site.astro';
+import Next from '../components/Next.astro';
+import { sectionOf } from '../data/nav.js';
+import '../styles/prose.css';
+
+const { frontmatter, headings = [] } = Astro.props;
+const { title, pageId, eyebrow, lead, next, related = [], toc = true } = frontmatter;
+const section = sectionOf(pageId);
+const contents = headings.filter((h) => h.depth === 2);
+---
+<Site pageId={pageId}>
+  <div class="wrap">
+    <section class="page-hero guide-hero">
+      <div>
+        <p class="eyebrow">{section ? <a href={section.href}>{section.guide}</a> : null}{eyebrow && <> · {eyebrow}</>}</p>
+        <h1>{title}</h1>
+        {lead && <p class="lead">{lead}</p>}
+        {toc && contents.length > 2 && (
+          <p class="jump">{contents.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</p>
+        )}
+      </div>
+    </section>
+    <article class="prose">
+      <slot />
+    </article>
+    {next && <Next next={next} related={related} />}
+  </div>
+</Site>

@@ -3,9 +3,12 @@ name: Notify docs site
 on:
   push:
     branches: [ master ]
+    # Everything the site in docs/ reads (docs/src/data/plugin.js, release.js).
     paths:
       - 'docs/**'
-      - 'uSkyBlock-Core/src/main/resources/config.yml'
+      - 'gradle.properties'
+      - 'uSkyBlock-Core/src/main/resources/**'
+      - 'uSkyBlock-Core/src/main/i18n/**'
 
 permissions: {}
 

@@ -1,0 +1,35 @@
+/* A challenge's card: what it needs and what it gives (components/ChallengeCard.astro). */
+.card {
+  margin-top: 18px;
+  padding: 22px 24px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  animation: open 0.18s ease-out;
+}
+@keyframes open { from { opacity: 0; transform: translateY(-6px); } }
+.card-head { display: flex; gap: 16px; align-items: center; margin-bottom: 10px; }
+.card-head h3 { margin: 0 0 4px; }
+.slot.big { --u: 4px; }
+@media (max-width: 640px) { .slot.big { --u: 3px; } }
+.card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 14px; }
+.card-meta span { padding: 1px 8px; border-radius: 999px; background: rgba(24, 33, 58, 0.08); }
+.card-close {
+  margin-left: auto; align-self: flex-start; width: 36px; height: 36px; border: 0; border-radius: 6px;
+  background: rgba(24, 33, 58, 0.06); font-size: 22px; cursor: pointer; color: var(--ink);
+}
+.card-desc { font-size: 17px; }
+.card-after { font-size: 15px; color: var(--ink-soft); }
+.card-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 8px; }
+.card .card-col-label { font: 16px var(--mc); margin: 0 0 10px; color: var(--ink-soft); }
+.group { margin-bottom: 14px; }
+.group-label { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+.group-note, .biome { font-size: 15px; color: var(--ink-soft); margin: 8px 0 0; }
+.slots { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.xp {
+  font-size: 16px; color: #55ff55; text-shadow: 2px 2px 0 #153f15; background: rgba(0, 0, 0, 0.6);
+  padding: 6px 8px 4px; border-radius: 2px; margin-left: 4px;
+}
+.mc-inline { font: 15px var(--mc); }
+.money { font-size: 15px; color: var(--ink-soft); margin-left: 4px; }
