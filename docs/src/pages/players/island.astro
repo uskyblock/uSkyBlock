@@ -1,0 +1,148 @@
+---
+// Your island: home and spawn, the biome, starting over, leaving. Facts from the island menu (SkyBlockMenu), the
+// island commands, biomes.yml and the default config.yml.
+import Site from '../../layouts/Site.astro';
+import Next from '../../components/Next.astro';
+import Cmd from '../../components/Cmd.astro';
+import Gui from '../../components/Gui.astro';
+import names from '../../data/names.json';
+import { islandMenuButtons } from '../../data/screens.js';
+import { pageHref } from '../../data/nav.js';
+import { biomes, unlockedBy } from '../../data/biomes.js';
+
+const homeMenu = islandMenuButtons('oak_door', 'red_bed', 'short_grass').map((b) => ({ ...b, href: pageHref(b.page) }));
+
+// Which challenge unlocks which biome, in the biome menu's order.
+const unlocks = biomes
+  .map((b) => ({ ...b, by: unlockedBy[names[`biome.minecraft.${b.key}`] ?? b.name] ?? [] }))
+  .filter((b) => b.by.length);
+---
+<Site pageId="island">
+  <div class="wrap">
+    <section class="page-hero">
+      <div>
+        <p class="eyebrow"><a href="/players/">Player guide</a> · Your island</p>
+        <h1>Your skyblock island: home, biome, restart</h1>
+        <p class="lead">
+          Use your island menu to set your home, change the biome or start again. Open it with <Cmd>/is</Cmd>.
+        </p>
+        <p class="jump">
+          <a href="#home">Home and spawn</a><a href="#biome">The biome</a><a href="#restart">Starting over</a><a href="#leave">Leaving</a>
+        </p>
+      </div>
+      <img class="shot" src="/assets/press/uskyblock-starter-island-800.webp" width="800" height="450" fetchpriority="high"
+           alt="A starter island in the void: one tree and a chest" />
+    </section>
+
+    <section id="home" class="section shell split">
+      <div>
+        <h2>Home and spawn</h2>
+        <p><Cmd>/is home</Cmd> takes you to your island. When you die, you respawn there.</p>
+        <p>
+          To change your home location, stand where you want to arrive and use <Cmd>/is sethome</Cmd>, or Change
+          Home Location in the island menu.
+        </p>
+        <p><Cmd>/is spawn</Cmd> takes you to the skyblock spawn.</p>
+      </div>
+      <div class="art">
+        <Gui title="Island Menu" rows={1} buttons={homeMenu} />
+        <p class="caption">Return Home, Change Home Location and Return to Spawn in the island menu. Hover or tap an item for details.</p>
+      </div>
+    </section>
+
+    <section id="biome" class="section">
+      <div>
+        <div>
+          <h2>The biome</h2>
+          <p>
+            Your island's biome affects grass colour, weather and which mobs spawn. New islands use the Ocean biome,
+            where animals don't spawn. You can change it in the island menu or with <Cmd>/is biome</Cmd>.
+          </p>
+          <p>
+            Complete challenges to unlock more biomes. The biome menu shows only the biomes you can use.
+            Your server may also make other biomes available.
+          </p>
+          <ul class="facts">
+            <li>By default, the change covers your whole island. <Cmd>/is biome &lt;biome&gt; chunk</Cmd> changes only your current chunk, and a number instead of <code>chunk</code> the area of that many blocks around you.</li>
+            <li>After a whole-island change, wait a minute before the next.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="shell unlocks">
+        <h3>Biomes your challenges unlock</h3>
+        <ul class="unlock-list">
+          {unlocks.map((b) => (
+            <li>
+              <img src={`/icons/${b.icon}.png`} alt="" width="32" height="32" loading="lazy" />
+              <b>{b.name}</b>
+              <span>{b.by.map((c, i) => <>{i > 0 && ', '}<a href={`/players/challenges/#${c.id}`}>{c.name}</a></>)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section id="restart" class="section shell">
+      <div>
+        <h2>Starting over</h2>
+        <p>
+          The island leader can choose Restart Island in the island menu or use <Cmd>/is restart</Cmd> to start again.
+          Restarting can't be undone, so the command asks you to run it again within 10 seconds to confirm.
+        </p>
+        <ul class="facts">
+          <li>Your island and everything on it are deleted and replaced with a new island.</li>
+          <li>Your challenges start over, and your inventory, armour and ender chest are cleared.</li>
+          <li>Where your server offers several island types, you pick the new island's type first.</li>
+        </ul>
+        <p class="muted small">There is a short wait between restarts.</p>
+      </div>
+    </section>
+
+    <section id="leave" class="section">
+      <div>
+        <h2>Leaving an island</h2>
+        <p>
+          If you're a member of someone else's island, choose Leave Island in the island menu, or use
+          <Cmd>/is leave</Cmd> in the skyblock world and run it again to confirm. You return to the spawn, and your home
+          there is gone. Use <Cmd>/is</Cmd> afterwards to create your own island or join another party.
+        </p>
+        <p class="muted">
+          If you lead the island, transfer leadership to another member first with <Cmd>/is makeleader</Cmd>.
+          If you are its only member, use Restart Island instead.
+        </p>
+      </div>
+    </section>
+
+    <Next
+      next={{ href: '/players/parties/', label: 'Parties and visitors', text: 'Invite friends to your island and manage access for visitors.' }}
+      related={[
+        { href: '/players/challenges/', label: 'Challenges and level', icon: 'diamond_ore' },
+        { href: '/players/mechanics/', label: 'Mechanics: the cobblestone generator and more', icon: 'cobblestone' },
+        { href: '/players/commands/', label: 'All player commands', icon: 'writable_book' },
+      ]} />
+  </div>
+</Site>
+
+<style>
+  .shot { width: 100%; height: auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .jump a { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+  .jump a:hover { border-color: var(--green); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 40px; align-items: center; }
+  .split.flip { padding: 0 30px; }
+  .art { display: grid; gap: 8px; justify-items: start; }
+  .caption { font-size: 0.88rem; color: var(--muted); margin: 0; }
+  .facts { padding-left: 20px; margin: 0 0 12px; color: var(--muted); }
+  .facts li { margin-bottom: 6px; }
+  .small { font-size: 0.9rem; }
+  .unlocks { margin-top: 24px; }
+  .unlocks h3 { margin-bottom: 12px; }
+  .unlock-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 20px; }
+  .unlock-list li { display: grid; grid-template-columns: 28px auto; column-gap: 10px; align-items: center; }
+  .unlock-list img { grid-row: span 2; image-rendering: pixelated; }
+  .unlock-list span { font-size: 0.88rem; color: var(--muted); }
+  @media (max-width: 900px) {
+    .split, .split.flip { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 0; }
+  }
+</style>

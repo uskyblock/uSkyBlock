@@ -1,0 +1,68 @@
+---
+// The configuration reference, read at build time from the plugin's bundled config.yml: every key, its
+// default and the comment the file has above it.
+import RefPage from '../../../components/RefPage.astro';
+import { configYml as source } from '../../../data/plugin.js';
+import { parseConfig, configSections } from '../../../lib/configdoc.js';
+
+const TITLES = {
+  language: 'Language', 'options.general': 'General', 'options.island': 'Island', 'options.extras': 'Extras',
+  'options.protection': 'Protection', 'options.spawning': 'Spawning', 'options.party': 'Party',
+  'options.advanced': 'Advanced', 'options.restart': 'Restart', 'donor-perks': 'Donor perks',
+  'island-schemes-enabled': 'Island types menu', 'island-schemes': 'Island types', confirmation: 'Confirmations',
+  asyncworldedit: 'AsyncWorldEdit', worldguard: 'Entry message', signs: 'Signs', nether: 'Nether',
+  'tool-menu': 'Tool menu', 'plugin-updates': 'Plugin updates', version: 'File version',
+};
+
+const sections = configSections(parseConfig(source)).map((s) => {
+  const depth = s.id.split('.').length;
+  const head = s.entries.find((e) => e.path.join('.') === s.id);
+  const rows = s.entries.filter((e) => !(e.section && e.path.join('.') === s.id));
+  return {
+    id: s.id,
+    title: TITLES[s.id] ?? s.id,
+    intro: head?.section ? head.comment : '',
+    single: !head?.section && rows.length === 1 && rows[0].path.join('.') === s.id,
+    rows: rows.map((e) => ({ ...e, key: e.path.slice(depth).join('.') || e.path.join('.') })),
+  };
+});
+// Every table gets the same key column, wide enough for the longest key.
+const keyWidth = Math.max(...sections.flatMap((s) => s.rows.map((e) => e.key.length)));
+// Comments may mark code with backticks.
+const inline = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+
+---
+<RefPage title="Configuration" pageId="ref-config"
+         lead="Look up settings, defaults and descriptions from the bundled config.yml. Most servers can start with the defaults and adjust settings as needed."
+         next={{ href: '/admins/', label: 'Set up your server', text: 'Installation, first startup and checks before opening your server.' }}
+         related={[{ href: '/admins/islands/', label: 'Islands', icon: 'grass_block' }, { href: '/admins/reference/permissions/', label: 'Permissions', icon: 'name_tag' }]}>
+  <p class="intro">
+    Edit <code>plugins/uSkyBlock/config.yml</code>, then run <code>/usb reload</code> to reload the settings.
+    Settings that affect world creation or require a restart are explained in the
+    <a href="/admins/">setup guide</a> and <a href="/admins/islands/">island guide</a>.
+  </p>
+  <nav class="contents" aria-label="Sections">
+    {sections.map((s) => <a href={`#${s.id.replace('.', '-')}`}>{s.title}</a>)}
+  </nav>
+  {sections.map((s) => (
+    <section>
+      <h2 id={s.id.replace('.', '-')}>{s.title} <span class="type">{s.id}</span></h2>
+      {s.intro && <p class="intro" set:html={inline(s.intro)} />}
+      <table class="fixed keyed config" style={`--key-chars: ${keyWidth}`}>
+        <colgroup><col class="key" /><col class="default" /><col /></colgroup>
+        <thead><tr><th>Key</th><th>Default</th><th>What it does</th></tr></thead>
+        <tbody>
+          {s.rows.map((e) => (
+            <tr>
+              <td><code>{e.key}</code>{e.type && <span class="type">{e.type}</span>}</td>
+              <td class="default">{e.section ? <span class="muted">section</span>
+                : e.list?.length ? e.list.map((x) => <code class="item">- {x}</code>)
+                : <code>{e.list ? '[]' : e.value}</code>}</td>
+              <td set:html={inline(e.comment)} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  ))}
+</RefPage>

@@ -1,0 +1,21 @@
+---
+// The end of every page: the one next step most readers want, and the related pages.
+interface Link { href: string; label: string; icon?: string; text?: string }
+interface Props { next: Link; related?: Link[] }
+const { next, related = [] } = Astro.props;
+---
+<nav class="next" aria-label="Where next">
+  <a class="next-main" href={next.href}>
+    <small>Next</small>
+    <b>{next.label}</b>
+    {next.text && <span>{next.text}</span>}
+  </a>
+  {related.length > 0 && (
+    <div class="related">
+      <h2>Related</h2>
+      {related.map((r) => (
+        <a href={r.href}>{r.icon && <img src={`/icons/${r.icon}.png`} alt="" width="24" height="24" loading="lazy" />}{r.label}</a>
+      ))}
+    </div>
+  )}
+</nav>

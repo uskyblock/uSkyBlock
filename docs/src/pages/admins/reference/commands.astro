@@ -1,0 +1,37 @@
+---
+// The command reference (src/reference/commands.md, written from the plugin's command tree and plugin.yml), shown
+// section by section. The permission tables are on the permissions page.
+import RefPage from '../../../components/RefPage.astro';
+import { commandsMd as markdown } from '../../../data/plugin.js';
+import { sections, render, slug } from '../../../lib/markdown.js';
+
+const MOVED = ['Permission groups', 'Notable individual permissions'];
+const parts = sections(markdown).filter((s) => !MOVED.includes(s.title));
+// The command tables get fixed columns, so the command and description columns line up in every table; a command
+// wraps only between its words.
+const shape = (html) => html
+  .replace(/<table>(\s*<thead>\s*<tr>\s*<th>Command<\/th>\s*<th>(Permission|Group)<\/th>)/g, (_, head, second) =>
+    `<table class="fixed commands ${second === 'Group' ? 'admin' : 'player'}"><colgroup><col class="command"><col class="second"><col class="third"><col></colgroup>${head}`)
+  .replace(/(<tr>\s*<td>)<code>([^<]*)<\/code>/g, (_, row, command) =>
+    `${row}<code>${command.split(' ').map((word) => `<span class="word">${word}</span>`).join(' ')}</code>`);
+const intro = markdown.replace(/<!--[\s\S]*?-->/g, '').split(/^## /m)[0].replace(/^# .*$/m, '').trim();
+---
+<RefPage title="Commands" pageId="ref-commands"
+         lead="Look up player and admin commands and the permissions they require."
+         next={{ href: '/admins/reference/permissions/', label: 'Permissions', text: 'The permission groups and every node.' }}
+         related={[{ href: '/admins/moderation/', label: 'Moderation and maintenance', icon: 'iron_bars' }, { href: '/players/commands/', label: 'Player command guide', icon: 'writable_book' }]}>
+  <div class="prose wide" set:html={render(intro)} />
+  <nav class="contents" aria-label="Sections">
+    {parts.map((p) => <a href={`#${slug(p.title)}`}>{p.title.replace(/`/g, '')}</a>)}
+  </nav>
+  {parts.map((p) => (
+    <section>
+      <h2 id={slug(p.title)}>{p.title.replace(/`/g, '')}</h2>
+      <div class="prose wide" set:html={shape(render(p.body))} />
+    </section>
+  ))}
+</RefPage>
+
+<style>
+  .wide { max-width: none; }
+</style>

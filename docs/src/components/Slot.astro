@@ -1,0 +1,55 @@
+---
+// One inventory slot: an item icon with its stack count, and the game's tooltip on hover.
+// `icons` with more than one entry cycle, as the recipe book shows a choice of items.
+// The tooltip's title ("64 Cobblestone") is also in the slot as visually hidden text, for screen readers and
+// search engines; a `label` names a slot whose tooltip lives in the page's table ("@key").
+interface Props {
+  icon?: string;
+  icons?: string[];
+  count?: number | string;
+  chance?: string;
+  tip?: object;
+  href?: string | null;
+  glint?: boolean;
+  label?: string;
+  highlight?: boolean;
+  dim?: boolean;
+  /** Off for slots in the first screen. */
+  lazy?: boolean;
+  id?: string;
+  class?: string;
+  [key: string]: unknown;
+}
+const { icon, icons, count, chance, tip, href, glint, label, highlight, dim, lazy = true, id, class: extra, ...rest } = Astro.props;
+const all = icons && icons.length ? icons : icon ? [icon] : [];
+const Tag = href ? 'a' : 'span';
+const classes = ['slot', glint && 'glint', highlight && 'highlight', dim && 'dim', extra].filter(Boolean).join(' ');
+// A tooltip of one plain line travels as "color|text"; one held in the page's tooltip table as "@key"; anything
+// else as JSON.
+function tipValue(t) {
+  if (!t) return undefined;
+  if (typeof t === 'string') return t;
+  const plain = (!t.lines || t.lines.length === 0) && t.title?.length === 1;
+  return plain ? `${t.title[0].color ?? 'white'}|${t.title[0].text}` : JSON.stringify(t);
+}
+const showCount = count !== undefined && count !== null && count !== 1 && count !== '1';
+const title = typeof tip === 'object' && tip?.title ? tip.title.map((t) => t.text).join('') : undefined;
+// A title without the stack count ("Ice" in a slot of 2) gets it in front, so the hidden text keeps the amount.
+const text = title && showCount && !title.split(/\s+/).includes(String(count)) ? `${count} ${title}` : title;
+---
+<Tag
+  class={classes}
+  href={href ?? undefined}
+  id={id}
+  data-tip={tipValue(tip)}
+  data-cycle={all.length > 1 ? all.join(' ') : undefined}
+  aria-label={label}
+  role={rest.role ?? (label && !href ? 'img' : undefined)}
+  tabindex={!href && tip ? 0 : undefined}
+  {...rest}
+>
+  {all.length > 0 && <img src={`/icons/${all[0]}.png`} alt="" width="32" height="32" loading={lazy ? 'lazy' : undefined} />}
+  {text && !label && <span class="visually-hidden">{text}</span>}
+  {showCount && <span class="count" aria-hidden={text ? 'true' : undefined}>{count}</span>}
+  {chance && <span class="chance" aria-hidden={text ? 'true' : undefined}>{chance}</span>}
+</Tag>

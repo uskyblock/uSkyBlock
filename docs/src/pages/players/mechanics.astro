@@ -1,0 +1,263 @@
+---
+// How skyblock works here: the cobblestone generator first (with getting lava back from obsidian as a hint), then the
+// nether island and how it grows, fortress spawning and guardian habitats; the first sapling, phantoms and spawn
+// limits mentioned. The terraforming, fortress and guardian numbers come from the bundled config.yml.
+import Site from '../../layouts/Site.astro';
+import Next from '../../components/Next.astro';
+import Slot from '../../components/Slot.astro';
+import Cmd from '../../components/Cmd.astro';
+import { config } from '../../data/plugin.js';
+import names from '../../data/names.json';
+
+const tip = (text, lines = []) => ({ title: [{ text, color: 'white' }], lines: lines.map((l) => [{ text: l, color: 'gray' }]) });
+
+const chances = config.nether['spawn-chances'];
+const percent = (share) => Math.round(share * 100);
+// NetherTerraFormEvents: a zombified piglin spawning on nether bricks becomes one of these; a wither skeleton needs the
+// third block above the floor to be air.
+const fortress = [
+  { egg: 'blaze_spawn_egg', name: 'Blaze', chance: percent(chances.blaze), needs: '' },
+  { egg: 'wither_skeleton_spawn_egg', name: 'Wither skeleton', chance: percent(chances.wither), needs: '3 blocks of room' },
+  { egg: 'skeleton_spawn_egg', name: 'Skeleton', chance: percent(chances.skeleton), needs: '' },
+];
+// The nether terraforming (nether.terraform): what each mined block can bring, with the chance of each roll, and the
+// tool materials' weights.
+const blockName = (id) => names[`block.minecraft.${id}`] ?? id;
+const terraform = Object.entries(config.nether.terraform).map(([source, yields]) => ({
+  source: source.toLowerCase(),
+  yields: yields.map((y) => {
+    const [, p, block] = y.match(/^\{p=([0-9.]+)\}(.*)$/);
+    return { block: block.toLowerCase(), chance: Math.round(Number(p) * 100) };
+  }),
+}));
+const TOOL_NAMES = { WOOD: 'Wood', STONE: 'Stone', IRON: 'Iron', GOLD: 'Gold', DIAMOND: 'Diamond', NETHERITE: 'Netherite' };
+const weights = Object.entries(config.nether['terraform-weight']).map(([tool, w]) => ({ tool: TOOL_NAMES[tool] ?? tool, weight: w }));
+const guardians = config.options.spawning.guardians;
+const heroIcons = ['cobblestone', 'nether_bricks', 'prismarine', 'netherrack'];
+---
+<Site pageId="mechanics">
+  <div class="wrap">
+  <section class="page-hero">
+    <div>
+      <p class="eyebrow"><a href="/players/">Player guide</a> · Mechanics</p>
+      <h1>Skyblock mechanics: from cobblestone to the nether</h1>
+      <p class="lead">
+        Using Minecraft mechanics to build your island is one of the core principles of Skyblock. A few are bound to
+        world locations in Minecraft, such as fortresses and ocean monuments, and the nether is a world of its own.
+        This guide explains how they work in uSkyBlock.
+      </p>
+      <p class="jump">
+        <a href="#generator">Cobblestone generator</a><a href="#nether">The nether island</a><a href="#fortress">Fortress mobs</a><a href="#guardians">Guardians</a>
+      </p>
+    </div>
+    <div class="hero-icons" aria-hidden="true">
+      {heroIcons.map((i) => <Slot icon={i} class="big" lazy={false} />)}
+    </div>
+  </section>
+
+  <section id="generator" class="section shell">
+    <div class="mech">
+      <div class="mech-art">
+        <img class="scene" src="/scenes/generator.webp" width="454" height="420" loading="lazy"
+             alt="A cobblestone generator dug into grass, its front side glass: lava at one end of a short trench, water at the other falling into a pit, and a block of cobblestone between them." />
+      </div>
+      <div class="mech-text">
+        <h2>How to build a cobblestone generator</h2>
+        <p>
+          A cobblestone generator provides a steady supply of stone for tools, furnaces, building and your first
+          challenges. Flowing lava forms cobblestone when it meets water, replacing the block each time you mine it.
+        </p>
+        <ol class="checks">
+          <li>Dig a trench four blocks long and one block deep.</li>
+          <li>Dig the third block one block deeper so the water can flow down into it.</li>
+          <li>Pour the lava into the first block and the water into the fourth. The water falls into the pit, the lava runs into the gap, and cobblestone forms there.</li>
+          <li>Mine it, and it forms again.</li>
+        </ol>
+        <p class="muted">
+          Your starter chest has the lava, and breaking its ice gives you water. The
+          <a href="/players/challenges/#cobblestonegenerator">Cobblestone Generator</a> challenge requires a stack of cobblestone.
+        </p>
+      </div>
+    </div>
+    <div class="hint" id="lava">
+      <div class="gui recipe">
+        <div class="recipe-row">
+          <Slot icon="bucket" tip={tip('Bucket', ['Empty, in your hand'])} label="An empty bucket" />
+          <span class="op">+</span>
+          <Slot icon="obsidian" tip={tip('Obsidian', ['Right-click it'])} label="Obsidian" />
+          <img class="arrow" src="/ui/arrow.png" alt="gives" width="72" height="48" />
+          <Slot icon="lava_bucket" tip={tip('Lava Bucket')} label="A lava bucket" />
+        </div>
+      </div>
+      <div>
+        <h3>How to get lava back from obsidian</h3>
+        <p>
+          Turned your lava into obsidian? Right-click it with an empty bucket on your island to get the lava back. You
+          need a free inventory slot, and there must be no other obsidian within three blocks. This prevents it from
+          affecting Nether portal frames.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="nether" class="section mech">
+    <div class="mech-art stack">
+      {terraform.map((row) => (
+        <div class="gui recipe">
+          <div class="recipe-row">
+            <Slot icon={row.source} tip={tip(blockName(row.source), ['Mined'])} label={blockName(row.source)} />
+            <img class="arrow" src="/ui/arrow.png" alt="can bring" width="72" height="48" />
+            {row.yields.map((y) => <Slot icon={y.block} tip={tip(blockName(y.block), [`${y.chance}% with a stone tool`])} label={`${blockName(y.block)}, ${y.chance}%`} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+    <div class="mech-text">
+      <h2>Your nether island, and how it grows</h2>
+      <p>
+        Every island comes with a nether island in the skyblock nether, at the same place as your island. Build and
+        light a nether portal on your island to get there.
+      </p>
+      <p>
+        The nether island grows as you mine it. When you break netherrack, nether quartz ore, soul sand, gravel or
+        glowstone on it with the right tool, new blocks can appear further along the direction you look, inside your
+        island's area. Each block it can bring has its own chance.
+      </p>
+      <ul class="facts">
+        <li>The tool's material changes the chances: {weights.map((w, i) => <>{i > 0 && ', '}{w.tool} {w.weight === 0 ? 'none' : `× ${w.weight}`}</>)}. Gold works best.</li>
+        <li>Looking straight up, nothing grows, so you can clear a space above you.</li>
+        <li>It works in survival mode on your own island.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="fortress" class="section mech flip">
+    <div class="mech-art stack">
+      <img class="scene" src="/scenes/fortress.webp" width="590" height="655" loading="lazy"
+           alt="A room built of nether bricks, cut open: a full nether-brick floor with three blocks of headroom under a nether-brick roof." />
+      <div class="fortress">
+        {fortress.map((m) => (
+          <div class="mob">
+            <Slot icon={m.egg} tip={tip(m.name, [`${m.chance}% of the spawns`, ...(m.needs ? [m.needs] : [])])} />
+            <span class="mob-chance">{m.chance}%</span>
+            <span class="mob-name">{m.name}</span>
+            {m.needs && <span class="mob-needs">{m.needs}</span>}
+          </div>
+        ))}
+      </div>
+    </div>
+    <div class="mech-text">
+      <h2>Blazes and wither skeletons without a fortress</h2>
+      <p>
+        You can spawn fortress mobs without a Nether fortress. In the skyblock nether, a zombified piglin that spawns
+        on nether bricks can be replaced by a wither skeleton, a blaze or a skeleton. The rest stay zombified piglins.
+      </p>
+      <p>
+        For <strong>wither skeletons</strong>, leave three blocks of headroom above the bricks: without it, a blaze
+        spawns instead.
+      </p>
+      <ul class="facts">
+        <li>Don't build a zombified piglin farm on nether bricks: its spawns turn into fortress mobs.</li>
+      </ul>
+
+    </div>
+  </section>
+
+  <section id="guardians" class="section shell mech">
+    <div class="mech-art">
+      <figure class="scene-figure">
+        <img class="scene" src="/scenes/guardians.webp" width="600" height="654" loading="lazy"
+             alt="A guardian temple cut open: a roof of prismarine bricks and dark prismarine over a deep block of water, held in by glass." />
+        <figcaption>
+          <span>Prismarine roof</span>
+          <span>Water in a deep ocean biome</span>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="mech-text">
+      <h2>How to spawn guardians</h2>
+      <p>To spawn guardians, build a pool with these conditions:</p>
+      <ol class="checks">
+        <li><strong>A deep ocean biome</strong>: deep ocean, deep cold, deep frozen or deep lukewarm. Change it with <Cmd>/is biome</Cmd>.</li>
+        <li><strong>A roof</strong> of prismarine, prismarine bricks or dark prismarine over the water, the first block above where the mob spawns.</li>
+        <li><strong>Room in your island's monster limit</strong>. Check it with <Cmd>/is limits</Cmd>.</li>
+      </ol>
+      <p>
+        Under the roof, {percent(guardians['spawn-chance'])}% of the water mobs that would spawn become guardians instead, up to {guardians['max-per-island']} per island.
+        Mobs from spawn eggs are never replaced.
+      </p>
+
+    </div>
+  </section>
+
+  <section class="section also">
+    <h2>The first sapling, phantoms and mob limits</h2>
+    <div class="cards">
+      <div class="card-link" id="sapling">
+        <img src="/icons/oak_sapling.png" alt="" width="32" height="32" loading="lazy" />
+        <b>The first sapling</b><span>The first leaf block you break on your island drops a sapling of its tree, on top of its normal drops, so the starter tree never leaves you without one. Decaying leaves don't count.</span>
+      </div>
+      <div class="card-link" id="phantoms">
+        <img src="/icons/phantom_membrane.png" alt="" width="32" height="32" loading="lazy" />
+        <b>Phantoms</b><span>Phantoms appear over the islands of the skyblock world, as anywhere in Minecraft, and not in its nether. Sleep regularly to avoid them. Your server can turn them off.</span>
+      </div>
+      <div class="card-link" id="limits">
+        <img src="/icons/zombie_spawn_egg.png" alt="" width="32" height="32" loading="lazy" />
+        <b>Spawn limits</b><span>Each island has caps on animals, monsters, villagers, golems, copper golems and happy ghasts. <Cmd>/is limits</Cmd> shows yours. A dried ghast waits at the happy ghast limit and hatches once there is room.</span>
+      </div>
+    </div>
+  </section>
+
+  <Next
+    next={{ href: '/players/challenges/', label: 'Challenges and ranks', text: 'Browse rank requirements and rewards.' }}
+    related={[
+      { href: '/players/challenges/?q=what+needs+prismarine', label: 'Challenges that need prismarine', icon: 'prismarine' },
+      { href: '/players/challenges/#cobblestonegenerator', label: 'The Cobblestone Generator challenge', icon: 'cobblestone' },
+      { href: '/players/', label: 'Start playing', icon: 'grass_block' },
+    ]} />
+  </div>
+</Site>
+
+<style>
+  .hero-icons { display: flex; gap: 12px; justify-self: center; transform: rotate(-4deg); }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .jump a { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+  .jump a:hover { border-color: var(--green); }
+  :global(.slot.big) { --u: 4px; }
+  .mech { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+  .hint { display: flex; gap: 24px; align-items: center; margin-top: 24px; padding: 18px 20px; border-radius: var(--radius-lg); background: var(--green-soft); border: 1px solid var(--line); }
+  .hint p { margin: 0; font-size: 0.97rem; }
+  .hint h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  .mech.flip { padding: 0 30px; }
+  .mech.flip .mech-art { order: 2; }
+  .mech-art { display: flex; justify-content: center; }
+  .stack { flex-direction: column; align-items: center; gap: 18px; }
+  .scene { width: min(100%, 400px); height: auto; filter: drop-shadow(0 24px 24px rgba(19, 33, 27, 0.18)); }
+  .scene-figure { margin: 0; display: grid; justify-items: center; gap: 12px; }
+  .scene-figure figcaption { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .scene-figure figcaption span { font: 15px var(--mc); color: #fff; background: rgba(19, 33, 27, 0.8); padding: 6px 8px 4px; border-radius: 4px; }
+  .facts { padding-left: 20px; margin: 0; color: var(--muted); }
+  .facts li { margin-bottom: 6px; }
+  .checks { padding-left: 22px; margin: 0 0 14px; }
+  .checks li { margin-bottom: 8px; }
+  .recipe-row { display: flex; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 2); }
+  .op { font: 32px var(--mc); color: #404040; }
+  .arrow { width: calc(var(--u) * 24); height: calc(var(--u) * 16); image-rendering: pixelated; }
+  :global(.slot.result) { --u: 4px; }
+  .fortress {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 18px 16px 20px; width: 100%; max-width: 440px;
+    border-radius: var(--radius-md); color: #eef4f0; background: var(--dark-panel);
+  }
+  .mob { display: grid; justify-items: center; text-align: center; gap: 4px; }
+  .mob-chance { font: 28px var(--mc); color: #fff; text-shadow: 3px 3px 0 #3f1010; margin-top: 4px; }
+  .mob-name { font-weight: 700; }
+  .mob-needs { font-size: 0.82rem; opacity: 0.8; line-height: 1.4; }
+  @media (max-width: 900px) {
+    .mech { grid-template-columns: 1fr; gap: 20px; }
+    .mech.flip { padding: 0; }
+    .mech.flip .mech-art { order: 0; }
+    .hint { flex-direction: column; align-items: flex-start; padding: 14px 12px; }
+    .hero-icons { display: none; }
+    :global(.slot.big), :global(.slot.result) { --u: 3px; }
+  }
+</style>

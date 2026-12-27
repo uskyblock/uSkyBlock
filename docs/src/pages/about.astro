@@ -1,0 +1,86 @@
+---
+// About uSkyBlock: where it comes from, who maintains it, the licence. The lineage is the README's project history;
+// the maintainers and their years are the public git history.
+import Site from '../layouts/Site.astro';
+import Next from '../components/Next.astro';
+import { firstRelease } from '../data/release.js';
+import '../styles/prose.css';
+
+const firstReleaseDate = new Date(firstRelease).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// The maintainers' Minecraft skins, front view (public/media/maintainers/, cut from each account's skin).
+const maintainers = [
+  { name: 'Talabrek', skin: 'talabrek' },
+  { name: 'rlf', skin: 'r4zorax' },
+  { name: 'dutchy1001', skin: 'dutchy1001' },
+  { name: 'Muspah', skin: 'muspah' },
+  { name: 'minoneer', skin: 'minoneer' },
+];
+---
+<Site>
+  <div class="wrap">
+    <section class="page-hero guide-hero">
+      <div>
+        <p class="eyebrow">About</p>
+        <h1>About uSkyBlock</h1>
+        <p class="lead">
+          uSkyBlock is a Skyblock plugin for Minecraft servers. Players start on a small floating island, take on
+          challenges with their friends, and grow it into a thriving island in the sky.
+        </p>
+      </div>
+    </section>
+    <article class="prose">
+      <h2 id="history">History</h2>
+      <p>
+        uSkyBlock's roots go back to <a href="https://dev.bukkit.org/projects/skysmp">skySMP</a>, a GPLv3 plugin from
+        October 2011 that brought Noobcrew's SkyBlock map to multiplayer servers. <a href="https://github.com/Talabrek">Talabrek</a>'s Ultimate SkyBlock for Bukkit
+        built on it; he first released it as version 0.9.4 on {firstReleaseDate}. By 2014 several versions were in circulation.
+      </p>
+      <p>
+        At the end of 2014 Talabrek gave <a href="https://github.com/rlf">rlf</a> (R4zorax) the blessing to continue the
+        project. rlf brought those versions together into one codebase and led it until 2018, with
+        <a href="https://github.com/dutchy1001">dutchy1001</a> writing code, guides and tutorials alongside. In January
+        2015 uSkyBlock got its own <a href="https://dev.bukkit.org/projects/uskyblock">BukkitDev listing</a>.
+      </p>
+      <p>
+        <a href="https://github.com/Muspah">Muspah</a> kept it going from 2018 to 2024, moved it into the
+        <a href="https://github.com/uskyblock">uskyblock organisation</a> on GitHub and published it on SpigotMC as
+        <a href="https://www.spigotmc.org/resources/uskyblock-revived.66795/">uSkyBlock Revived</a>.
+      </p>
+      <p id="maintainers">
+        <a href="https://github.com/minoneer">minoneer</a> has maintained uSkyBlock since 2024 and is rebuilding it for
+        modern Minecraft and Paper.
+      </p>
+      <figure class="maintainers">
+        <ul>
+          {maintainers.map((m) => <li><img src={`/media/maintainers/${m.skin}.png`} alt="" width="16" height="32" /><span>{m.name}</span></li>)}
+        </ul>
+      </figure>
+      <p>
+        Dozens of people have contributed code over the years. See the
+        <a href="https://github.com/uskyblock/uSkyBlock/graphs/contributors?all=1">contributors on GitHub</a>.
+      </p>
+
+      <h2 id="licence">Free and open source</h2>
+      <p>
+        uSkyBlock is licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPLv3</a>, and there is
+        no paid version. The source code, the issue tracker and every release are on
+        <a href="https://github.com/uskyblock/uSkyBlock">GitHub</a>. Bug reports, translations and pull requests are always
+        welcome, and the <a href="/developers/contributing/">contributing guide</a> shows how to get started.
+      </p>
+    </article>
+    <Next
+      next={{ href: '/admins/', label: 'Install and set up uSkyBlock', text: 'The setup guide for your skyblock server.' }}
+      related={[
+        { href: '/developers/contributing/', label: 'Contributing', icon: 'writable_book' },
+      ]} />
+  </div>
+</Site>
+
+<style>
+  .maintainers { margin: 1.8rem 0; }
+  .maintainers ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem 1.8rem; }
+  .maintainers li { display: grid; justify-items: center; gap: 0.5rem; margin: 0; }
+  .maintainers img { width: 64px; height: 128px; image-rendering: pixelated; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.25)); }
+  .maintainers span { font-weight: 600; font-size: 0.95rem; }
+</style>

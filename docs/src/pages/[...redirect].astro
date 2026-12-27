@@ -1,0 +1,31 @@
+---
+// A redirect page for each old address (src/data/redirects.js). GitHub Pages serves static files only, so the
+// redirect is a meta refresh, plus a script that keeps the old address's #section when the target names none.
+// The page carries its target's title, description and canonical, so search engines and link previews see the
+// page it leads to; it stays indexable, so crawlers follow it.
+import Meta from '../components/Meta.astro';
+import { redirects } from '../data/redirects.js';
+
+export function getStaticPaths() {
+  return Object.entries(redirects).map(([old, target]) => ({
+    params: { redirect: old.replace(/^\/|\/$/g, '') },
+    props: { target },
+  }));
+}
+
+const { target } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <Meta path={target} />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <script is:inline define:vars={{ target }}>
+      location.replace(target.includes('#') ? target : target + location.hash);
+    </script>
+  </head>
+  <body>
+    <p>This page has moved: <a href={target}>{new URL(target, Astro.site).href}</a></p>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+name: Docs build
+
+# Builds the site in docs/ (uskyblock.org) before a merge: its unit tests, the build, which reads the plugin's
+# resources and translations, and a check of every internal link, #anchor and placeholder of the build.
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'docs/**'
+      - 'gradle.properties'
+      - 'uSkyBlock-Core/src/main/resources/**'
+      - 'uSkyBlock-Core/src/main/i18n/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'gradle.properties'
+      - 'uSkyBlock-Core/src/main/resources/**'
+      - 'uSkyBlock-Core/src/main/i18n/**'
+      - '.github/workflows/docs.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build_docs:
+    if: github.repository_owner == 'uskyblock'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # The site reads the latest release from the tags, and dates its sitemap from the history.
+          fetch-depth: 0
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Install the pinned site toolchain
+        run: npm ci
+
+      - name: Run the site's unit tests
+        run: npm test
+
+      - name: Build the site
+        run: npm run build
+
+      - name: Check the build's links, anchors and placeholders
+        run: npm run check-links

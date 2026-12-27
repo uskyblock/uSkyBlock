@@ -1,0 +1,83 @@
+---
+// The permission reference, read at build time from the plugin's plugin.yml: the four groups with what they hold,
+// the notable nodes, every node and the wildcards.
+import { parse } from 'yaml';
+import RefPage from '../../../components/RefPage.astro';
+import { pluginYml, commandsMd } from '../../../data/plugin.js';
+import { sections, render } from '../../../lib/markdown.js';
+
+const permissions = Object.entries(parse(pluginYml).permissions).map(([node, p]) => ({
+  node,
+  description: p?.description ?? '',
+  default: p?.default === undefined ? 'op' : String(p.default),
+  children: Object.entries(p?.children ?? {}).filter(([, on]) => on).map(([child]) => child),
+}));
+const GROUPS = ['usb.use', 'usb.social', 'usb.mod', 'usb.admin'];
+const groups = GROUPS.map((g) => permissions.find((p) => p.node === g)).filter(Boolean);
+const wildcards = permissions.filter((p) => p.node.endsWith('.*'));
+const nodes = permissions.filter((p) => !GROUPS.includes(p.node) && !p.node.endsWith('.*'));
+const notable = sections(commandsMd).find((s) => s.title === 'Notable individual permissions');
+// Every table gets the same node column, wide enough for the longest node.
+const keyWidth = Math.max(...permissions.map((p) => p.node.length));
+const keyed = `--key-chars: ${keyWidth}`;
+const notableHtml = notable && render(notable.body)
+  .replace('<table>', `<table class="fixed keyed perm" style="${keyed}"><colgroup><col class="key"><col></colgroup>`);
+const who = { true: 'everyone', false: 'nobody', op: 'operators', 'not op': 'everyone but operators' };
+---
+<RefPage title="Permissions" pageId="ref-permissions"
+         lead="Use usb.use and usb.social for players, usb.mod for moderators and usb.admin for admins. The player groups are enabled for everyone by default. This reference lists the groups and individual permissions defined in plugin.yml."
+         next={{ href: '/admins/moderation/', label: 'Moderation and maintenance', text: 'Who gets which group, and what moderators and admins can do.' }}
+         related={[{ href: '/admins/reference/commands/', label: 'Commands', icon: 'command_block' }, { href: '/admins/moderation/', label: 'Moderation and maintenance', icon: 'iron_bars' }]}>
+  <nav class="contents" aria-label="Sections">
+    <a href="#groups">The groups</a><a href="#notable">Notable nodes</a><a href="#nodes">Every node</a><a href="#wildcards">Wildcards</a>
+  </nav>
+
+  <h2 id="groups">The groups</h2>
+  <table class="fixed keyed perm" style={keyed}>
+    <colgroup><col class="key" /><col class="who" /><col class="purpose" /><col /></colgroup>
+    <thead><tr><th>Group</th><th>Enabled by default for</th><th>What it is for</th><th>Includes</th></tr></thead>
+    <tbody>
+      {groups.map((g) => (
+        <tr>
+          <td><code>{g.node}</code></td>
+          <td>{who[g.default] ?? g.default}</td>
+          <td>{g.description}</td>
+          <td>{g.children.map((c, i) => <>{i > 0 && ', '}<code>{c}</code></>)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  {notable && (
+    <section>
+      <h2 id="notable">Notable nodes</h2>
+      <div class="prose wide" set:html={notableHtml} />
+    </section>
+  )}
+
+  <h2 id="nodes">Every node</h2>
+  <table class="fixed keyed perm" style={keyed}>
+    <colgroup><col class="key" /><col class="who" /><col /></colgroup>
+    <thead><tr><th>Node</th><th>Enabled by default for</th><th>What it allows</th></tr></thead>
+    <tbody>
+      {nodes.map((p) => (
+        <tr><td><code>{p.node}</code></td><td>{who[p.default] ?? p.default}</td><td>{p.description}</td></tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2 id="wildcards">Wildcards</h2>
+  <table class="fixed keyed perm" style={keyed}>
+    <colgroup><col class="key" /><col class="who" /><col /></colgroup>
+    <thead><tr><th>Node</th><th>Enabled by default for</th><th>Includes</th></tr></thead>
+    <tbody>
+      {wildcards.map((p) => (
+        <tr><td><code>{p.node}</code></td><td>{who[p.default] ?? p.default}</td><td>{p.description || `${p.children.length} ${p.children.length === 1 ? 'node' : 'nodes'}`}</td></tr>
+      ))}
+    </tbody>
+  </table>
+</RefPage>
+
+<style>
+  .wide { max-width: none; }
+</style>

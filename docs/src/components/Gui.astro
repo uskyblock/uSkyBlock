@@ -1,0 +1,36 @@
+---
+// A chest menu as the game draws it: a title and rows of nine slots.
+import Slot from './Slot.astro';
+
+interface Button {
+  slot: number;
+  icon?: string;
+  icons?: string[];
+  count?: number;
+  tip?: object;
+  href?: string | null;
+  highlight?: boolean;
+  glint?: boolean;
+  id?: string;
+  data?: Record<string, string>;
+  label?: string;
+}
+interface Props {
+  title?: string;
+  rows: number;
+  buttons: Button[];
+  class?: string;
+}
+const { title, rows, buttons, class: extra } = Astro.props;
+const bySlot = new Map(buttons.map((b) => [b.slot, b]));
+const slots = Array.from({ length: rows * 9 }, (_, i) => bySlot.get(i));
+---
+<div class:list={['gui', extra]}>
+  {title && <div class="gui-title">{title}</div>}
+  <div class="gui-grid">
+    {slots.map((b) => b
+      ? <Slot icon={b.icon} icons={b.icons} count={b.count} tip={b.tip} href={b.href} highlight={b.highlight}
+              glint={b.glint} id={b.id} label={b.label} {...Object.fromEntries(Object.entries(b.data ?? {}).map(([k, v]) => [`data-${k}`, v]))} />
+      : <span class="slot empty" />)}
+  </div>
+</div>

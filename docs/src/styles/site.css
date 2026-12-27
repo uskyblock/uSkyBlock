@@ -1,0 +1,469 @@
+/* One site: the landing page's look (its tints, serif, green and dark panels) for the landing page and the docs alike.
+   The game's own pieces (slots, menus, tooltips, commands) keep the game's look and font inside it. */
+
+/* The game font, in one place: mac's Minecraft by macimas, SIL Open Font License 1.1
+   (public/fonts/macs-minecraft/OFL.txt), subset to Latin. Only game pieces use it. */
+@font-face {
+  font-family: 'mac Minecraft';
+  src: url('/fonts/macs-minecraft/macsMinecraft-Regular.subset.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* The site's fonts, built by scripts/fonts.py and preloaded by every page (Site.astro): Nunito Sans by Vernon Adams,
+   SIL Open Font License 1.1 (public/fonts/nunito-sans/OFL.txt), and uSkyBlock Serif, a cut of Lora by Cyreal, SIL Open
+   Font License 1.1 (public/fonts/uskyblock-serif/OFL.txt); both subset to Latin. The site was designed in Avenir Next
+   and Iowan Old Style and keeps their weight: Nunito Sans's weight axis is remapped so the site's 400, 600, 700 and 800
+   draw it at 333, 678, 850 and 1000, where its strokes are as thick as Avenir Next Regular, Demi Bold, Bold and Heavy;
+   Lora is cut at 548, as thick as the Iowan Old Style Bold that drew the site's 600 headings. Lora's licence reserves
+   its name for unmodified copies, so the cut goes by another. */
+@font-face {
+  font-family: 'Nunito Sans';
+  src: url('/fonts/nunito-sans/NunitoSans.subset.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'uSkyBlock Serif';
+  src: url('/fonts/uskyblock-serif/uSkyBlockSerif.subset.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+/* A first visit can draw before the fonts arrive. Meanwhile Arial and Georgia Bold stand in, scaled to each weight's
+   average width and given its line height, so few lines rewrap when the fonts swap in (scripts/fonts.py prints these
+   rules). */
+@font-face { font-family: 'Nunito Sans fallback'; src: local('Arial'), local('Liberation Sans'); font-weight: 400; size-adjust: 99.7%; ascent-override: 101.4%; descent-override: 35.4%; line-gap-override: 0%; }
+@font-face { font-family: 'Nunito Sans fallback'; src: local('Arial Bold'), local('Liberation Sans Bold'); font-weight: 600; size-adjust: 96.9%; ascent-override: 104.4%; descent-override: 36.4%; line-gap-override: 0%; }
+@font-face { font-family: 'Nunito Sans fallback'; src: local('Arial Bold'), local('Liberation Sans Bold'); font-weight: 700; size-adjust: 100.7%; ascent-override: 100.4%; descent-override: 35.0%; line-gap-override: 0%; }
+@font-face { font-family: 'Nunito Sans fallback'; src: local('Arial Bold'), local('Liberation Sans Bold'); font-weight: 800; size-adjust: 104.5%; ascent-override: 96.7%; descent-override: 33.8%; line-gap-override: 0%; }
+@font-face { font-family: 'uSkyBlock Serif fallback'; src: local('Georgia Bold'); font-weight: 600; size-adjust: 91.1%; ascent-override: 110.4%; descent-override: 30.1%; line-gap-override: 0%; }
+
+:root {
+  --max: 1160px;
+  --radius-xl: 28px;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  /* The page's side gutter: 24px, narrowing with the window to 12px between 784px and 760px, where the narrow page
+     begins. All at once, the header bar would widen again as the window narrows, and its steps would flip back and
+     forth. */
+  --gutter: clamp(12px, 50vw - 368px, 24px);
+  --serif: 'uSkyBlock Serif', 'uSkyBlock Serif fallback', serif;
+  --sans: 'Nunito Sans', 'Nunito Sans fallback', sans-serif;
+  --mc: 'mac Minecraft', ui-monospace, monospace;
+  --text: #13211b;
+  --muted: #55625b;
+  --green: #177257;
+  --green-deep: #0f5b44;
+  --green-soft: #e3f1eb;
+  --line: rgba(23, 114, 87, 0.14);
+  --surface: rgba(255, 255, 255, 0.86);
+  --accent-gradient: linear-gradient(180deg, rgba(23, 114, 87, 0.95), rgba(15, 91, 68, 0.98));
+  --dark-panel: linear-gradient(180deg, #1c3028 0%, #14221c 100%);
+  --shadow: 0 20px 70px rgba(19, 33, 27, 0.1);
+  --shadow-sm: 0 10px 30px -18px rgba(19, 33, 27, 0.35);
+  --page-bg:
+    radial-gradient(circle at top left, rgba(23, 114, 87, 0.13), transparent 32rem),
+    radial-gradient(circle at 85% 12%, rgba(255, 255, 255, 0.72), transparent 20rem),
+    linear-gradient(180deg, #f4f6f1 0, #f8faf7 900px, #f4f7f2 100%);
+  --u: 3px;
+  /* Ink for the challenge cards. */
+  --ink: var(--text);
+  --ink-soft: var(--muted);
+  --link: var(--green);
+}
+
+@media (max-width: 640px) {
+  /* A chest row is 172 units wide with its frame; on the narrowest phones it shrinks to fit the column. */
+  :root { --u: min(2px, (100vw - 48px) / 172); }
+  .gui { padding: calc(var(--u) * 5) calc(var(--u) * 4) calc(var(--u) * 4); }
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font: 17px/1.65 var(--sans);
+  color: var(--text);
+  background: var(--page-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--green); text-underline-offset: 3px; }
+img { max-width: 100%; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.02em; color: inherit; }
+h1 { font-size: clamp(2.3rem, 5vw, 3.4rem); line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 16px; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1; margin: 0 0 12px; }
+h3 { font-size: 1.3rem; line-height: 1.2; margin: 0 0 8px; }
+/* Line lengths are in em, not ch: ch follows the font's zero, which the fallback draws narrower, so lines would rewrap
+   when the font arrives. */
+p { margin: 0 0 14px; max-width: 40.8em; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+.lead { font-size: 1.22rem; color: color-mix(in srgb, var(--text) 82%, transparent); }
+.muted { color: var(--muted); }
+.eyebrow a { color: inherit; text-decoration: none; }
+.eyebrow a:hover { text-decoration: underline; }
+.eyebrow { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); margin: 0 0 10px; }
+
+/* ---- the header: the one navigation -------------------------------------------------------------------------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(248, 250, 247, 0.9);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(19, 33, 27, 0.08);
+}
+
+/* The bar is a container: its steps (below) follow its own width, whatever the window, scrollbar or page column. Its
+   widths and steps are in rem, so the bar scales as one with the default font size; heights stay in px, so it keeps its
+   64px up to a 24px default font. Narrower than its last step (a large default font in a very narrow window), the menus
+   wrap under the logo rather than run off the screen. */
+.site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; min-height: 64px; position: relative; container: bar / inline-size; }
+
+.brand { display: flex; align-items: center; gap: 0.625rem; color: var(--text); text-decoration: none; line-height: 1.05; }
+.brand img { flex: none; width: 1.875rem; height: 1.875rem; image-rendering: pixelated; }
+.site-header .brand { flex: none; margin-right: 1.25rem; }
+.brand strong { display: block; font: 800 1.15rem var(--sans); letter-spacing: -0.02em; }
+.brand small { display: block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--green); }
+
+.menus { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.125rem; margin-left: auto; position: relative; }
+
+.menu > summary, .menus > a:not(.download) {
+  display: block;
+  padding: 8px 0.75rem;
+  border-radius: 999px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.98rem;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.menu > summary::-webkit-details-marker { display: none; }
+.menus > a.github { display: inline-flex; align-items: center; gap: 0.4375rem; }
+/* GitHub's mark is inline and drawn in the link's text colour, so a contrast theme recolours it with the text. */
+.github svg { display: block; flex: none; width: 1.0625rem; height: 1.0625rem; }
+.menu > summary::after { content: ''; display: inline-block; width: 0.375rem; height: 0.375rem; margin: 0 0 0.1875rem 0.5rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: 0.6; }
+.menu > summary:hover, .menus > a:not(.download):hover, .menu[open] > summary { background: rgba(23, 114, 87, 0.08); }
+.menu.current > summary { color: var(--green-deep); font-weight: 700; }
+
+/* A guide's panel opens at the bar's right end, under all three menus, so none runs off a narrower screen. */
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 35rem;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  border: 1px solid rgba(19, 33, 27, 0.08);
+  box-shadow: 0 24px 60px -20px rgba(19, 33, 27, 0.35);
+}
+.menu-panel .menu-intro { display: flex; justify-content: space-between; align-items: baseline; margin: 0 6px 10px; font-size: 0.9rem; color: var(--muted); }
+.menu-pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.menu-pages li > .planned, .menu-pages li.menu-link { display: block; padding: 8px 10px; border-radius: 10px; color: var(--text); }
+/* Only the label is the link, so it is the anchor text; it stretches over the whole item. */
+.menu-pages li.menu-link { position: relative; }
+.menu-pages li.menu-link a { color: inherit; text-decoration: none; }
+.menu-pages li.menu-link a::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+.menu-pages li.menu-link:hover { background: var(--green-soft); }
+.menu-pages li b { display: block; font-weight: 700; font-size: 0.95rem; }
+.menu-pages li span { display: block; font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+.menu-pages li > .planned { opacity: 0.55; }
+.menu-pages li > .planned b::after { content: ' · planned'; font-weight: 400; font-size: 0.75rem; }
+.menu-pages li.menu-link:has([aria-current='page']) { background: var(--green-soft); box-shadow: inset 3px 0 0 var(--green); }
+
+.menu-reference { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 10px 6px 0; padding-top: 12px; border-top: 1px solid rgba(19, 33, 27, 0.08); font-size: 0.85rem; }
+.menu-reference span { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.menu-reference a { color: var(--text); }
+.menu-reference em { font-style: normal; color: var(--muted); opacity: 0.7; }
+
+/* The bar's search rests as the full field or, where the bar is short of room, as a narrow Search field or a lens (the
+   steps below). In use it is the full field, widened over its neighbours without moving them. The menus it would half
+   cover are hidden meanwhile but stay in the tab order, so Tab from the field reaches them. The widths are in rem, so
+   the placeholder fits at any font size. */
+.header-search { --full: 17.5rem; --rest: var(--full); position: relative; min-width: 0; }
+.header-search input {
+  width: var(--rest);
+  max-width: 100%;
+  padding: 8px 2rem 8px 2.125rem;
+  border-radius: 999px;
+  border: 1px solid rgba(19, 33, 27, 0.14);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2355625b' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 0.75rem 50% / 1rem no-repeat;
+  font: inherit;
+  /* 16px, or Safari on an iPhone zooms the page when the field takes focus. */
+  font-size: 1rem;
+  color: var(--text);
+  -webkit-appearance: none;
+}
+.header-search input::placeholder { color: var(--muted); opacity: 1; }
+.header-search input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(23, 114, 87, 0.15); }
+.menus > .header-search:focus-within input { position: relative; z-index: 1; width: var(--full); max-width: none; margin-right: calc(var(--rest) - var(--full)); padding-right: 0.75rem; }
+/* The short label of a field too narrow for its placeholder; the steps below set its text, hidden from screen readers,
+   which read the field's own label. */
+.header-search::after { position: absolute; left: 2.1875rem; top: 50%; transform: translateY(-50%); font-size: 1rem; color: var(--muted); pointer-events: none; }
+.header-search kbd { position: absolute; right: 0.625rem; top: 50%; transform: translateY(-50%); font: 0.75rem var(--sans); color: var(--muted); border: 1px solid rgba(19, 33, 27, 0.15); border-radius: 5px; padding: 0 0.3125rem; pointer-events: none; }
+.header-search input:focus + kbd { display: none; }
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  width: 27.5rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: #fff;
+  border: 1px solid rgba(19, 33, 27, 0.08);
+  box-shadow: 0 24px 60px -20px rgba(19, 33, 27, 0.35);
+}
+.search-results a { display: grid; grid-template-columns: 28px 1fr; column-gap: 10px; align-items: center; padding: 7px 8px; border-radius: 10px; color: var(--text); text-decoration: none; }
+.search-results img { grid-row: span 2; width: 32px; height: 32px; image-rendering: pixelated; }
+.search-results b { font-size: 0.95rem; }
+.search-results span { font-size: 0.82rem; color: var(--muted); }
+.search-results .active a, .search-results a:hover { background: var(--green-soft); }
+.search-results .none { padding: 10px; color: var(--muted); font-size: 0.92rem; }
+
+.download {
+  margin-left: 0.375rem;
+  padding: 8px 1rem;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--accent-gradient);
+  font-weight: 800;
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Guides: the three guides' menus in one, for a narrow bar, with the pages' names only. Its panel is placed against the
+   bar, so on a phone it spans the screen. Admins, the longest guide, takes two rows, so Developers fills in under
+   Players. On a phone the search heads the panel and GitHub closes it. */
+.menu.guides { display: none; }
+.guides > .menu-panel { top: calc(100% - 2px); right: var(--gutter); width: min(42.5rem, 100% - 2 * var(--gutter)); max-height: calc(100dvh - 72px); overflow-y: auto; }
+.guides-list { display: grid; grid-template: auto 1fr / repeat(auto-fit, minmax(10rem, 1fr)); grid-auto-flow: dense; gap: 14px 16px; }
+.guides-list > :nth-child(2) { grid-row: span 2; }
+.guides-head { margin: 0 10px 4px; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.guides-list .menu-pages { grid-template-columns: 1fr; }
+.guides-list .menu-pages li > .planned, .guides-list .menu-pages li.menu-link { padding: 5px 10px; }
+.guides-list .menu-pages li span { display: none; }
+.guides-list .menu-reference { margin-top: 6px; padding-top: 8px; }
+.guides .header-search { margin-bottom: 14px; }
+.guides .header-search input { width: 100%; padding-right: 0.75rem; }
+.guides .header-search kbd { display: none; }
+.guides .search-results { position: static; width: auto; max-height: none; padding: 6px 0 0; border: 0; box-shadow: none; }
+.guides .github { display: flex; align-items: center; gap: 8px; margin: 14px 10px 0; padding-top: 12px; border-top: 1px solid rgba(19, 33, 27, 0.08); color: var(--text); text-decoration: none; font-size: 0.95rem; }
+
+/* The bar gives way a step at a time, least important first: the search narrows to Search, then to a lens; GitHub keeps
+   only its logo; the logo keeps only its island; the three guides become Guides; then the search, and then GitHub, move
+   into Guides (header.js reads the two custom properties). A step's width is what the next wider state needs in Nunito
+   Sans, the most of Chrome, Firefox and WebKit at 12 to 24px default font sizes with each guide current (its name is
+   bold), plus 0.25 to 0.5rem. A changed label or another guide needs that measured again. */
+@container bar (52.5rem < width <= 61.25rem) {
+  .menus > .header-search { --rest: 8.75rem; }
+  .menus > .header-search:not(:focus-within):has(input:placeholder-shown)::after { content: 'Search'; content: 'Search' / ''; }
+}
+@container bar (width <= 61.25rem) {
+  /* Hidden by opacity: a contrast theme replaces colours, a transparent one too. */
+  .menus > .header-search:not(:focus-within) input::placeholder { opacity: 0; }
+  .menus:has(> .header-search:focus-within) > details { opacity: 0; pointer-events: none; }
+}
+@container bar (width <= 52.5rem) {
+  /* As wide as the field is high, a circle. */
+  .menus > .header-search { --rest: calc(1.65rem + 18px); }
+  /* The lens has no room for text, so a typed word stays out of it, in a contrast theme too. */
+  .menus > .header-search:not(:focus-within) input { padding: 8px 0 8px calc(var(--rest) - 2px); background-position: 50% 50%; }
+  .menus > .header-search:not(:focus-within) input::-webkit-search-cancel-button { display: none; }
+  .menus > .header-search kbd { display: none; }
+}
+@container bar (width <= 47rem) {
+  .menus > .github { padding: 0.75rem; }
+  .menus > .github span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@container bar (width <= 43.25rem) {
+  .site-header .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@container bar (width <= 36.25rem) {
+  .menus { position: static; }
+  .menu.guide { display: none; }
+  .menu.guides { display: block; }
+  /* In use the field and its results end where the bar does, so they never run off the screen; the rest of the bar
+     is hidden meanwhile. */
+  .menus > .header-search { position: static; width: var(--rest); }
+  .menus > .header-search:focus-within input { position: absolute; top: 50%; right: var(--gutter); margin: 0; transform: translateY(-50%); }
+  .menus > .header-search .search-results { top: calc(100% - 2px); left: auto; right: var(--gutter); width: var(--full); }
+  .menus:has(> .header-search:focus-within) > :not(.header-search) { opacity: 0; pointer-events: none; }
+}
+@container bar (width <= 30.5rem) {
+  .guides > .menu-panel { left: 0; right: 0; width: auto; padding: 14px 12px 18px; border-width: 0 0 1px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+}
+@container bar (width <= 22.25rem) {
+  .menus { --search-in-guides: 1; }
+  .menus > .header-search { display: none; }
+}
+@container bar (width <= 19rem) {
+  .menus { --github-in-guides: 1; }
+  .menus > a.github { display: none; }
+}
+/* Here the bar's gaps narrow, and the field in Guides, too narrow for its placeholder, shows Search. */
+@container bar (width <= 16.25rem) {
+  /* The island-only logo takes the bar's height, so it keeps its spacing when the menus wrap under it. */
+  .site-header .brand { margin-right: 0.5rem; margin-block: calc((64px - 1.875rem) / 2); }
+  .download { padding: 8px 0.75rem; }
+  .guides .header-search input::placeholder { opacity: 0; }
+  .guides .header-search:has(input:placeholder-shown)::after { content: 'Search'; content: 'Search' / ''; }
+}
+
+/* ---- page parts --------------------------------------------------------------------------------------------- */
+
+main { padding: 40px 0 24px; }
+
+.page-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 32px; align-items: center; margin-bottom: 40px; }
+
+.shell {
+  padding: 28px 30px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle at top left, rgba(191, 224, 211, 0.32), transparent 18rem),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(242, 248, 244, 0.96));
+  box-shadow: var(--shadow);
+}
+
+.dark-shell {
+  padding: 28px 30px;
+  border-radius: var(--radius-xl);
+  color: #eef4f0;
+  background: radial-gradient(circle at top right, rgba(191, 224, 211, 0.18), transparent 14rem), var(--dark-panel);
+  box-shadow: var(--shadow);
+}
+.dark-shell a { color: #9fe0c3; }
+.dark-shell .muted, .dark-shell p, .dark-shell li { color: rgba(238, 244, 240, 0.84); }
+
+.section { margin: 0 0 56px; scroll-margin-top: 84px; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.7rem 1.2rem; border-radius: 999px;
+  font-weight: 800; font-size: 0.97rem; text-decoration: none; color: #fff; background: var(--accent-gradient);
+  box-shadow: 0 18px 34px rgba(15, 91, 68, 0.22); transition: transform 160ms ease;
+}
+.button:hover { transform: translateY(-1px); }
+.button.secondary { color: var(--green-deep); background: #fff; box-shadow: none; border: 1px solid var(--line); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card-link {
+  display: grid; gap: 4px; align-content: start; padding: 18px 20px; border-radius: var(--radius-lg);
+  background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none;
+  box-shadow: var(--shadow-sm); transition: transform 160ms ease, border-color 160ms ease;
+}
+.card-link:hover { transform: translateY(-2px); border-color: rgba(23, 114, 87, 0.35); }
+.card-link img { width: 32px; height: 32px; image-rendering: pixelated; margin-bottom: 6px; }
+.card-link b { font-size: 1.02rem; }
+.card-link span { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+
+/* What to read next: every page ends with it. */
+.next { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin: 56px 0 8px; }
+.next-main {
+  display: grid; align-content: center; gap: 6px; padding: 26px 28px; border-radius: var(--radius-xl); text-decoration: none;
+  color: #fff; background: radial-gradient(circle at top right, rgba(191, 224, 211, 0.2), transparent 14rem), var(--dark-panel);
+  box-shadow: var(--shadow); transition: transform 160ms ease;
+}
+.next-main:hover { transform: translateY(-2px); }
+.next-main small { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #9fe0c3; }
+.next-main b { font: 600 1.7rem/1.15 var(--serif); }
+.next-main span { color: rgba(238, 244, 240, 0.82); }
+.related { display: grid; gap: 8px; align-content: start; }
+.related h2 { font: 800 0.8rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 6px 0 2px; }
+.related a { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--text); }
+.related a:hover { border-color: rgba(23, 114, 87, 0.35); }
+.related img { width: 24px; height: 24px; image-rendering: pixelated; }
+
+.site-footer { margin-top: 40px; padding: 32px 0 40px; border-top: 1px solid rgba(19, 33, 27, 0.08); font-size: 0.9rem; color: var(--muted); }
+.site-footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 24px; }
+.site-footer li span { opacity: 0.7; }
+.site-footer h2 { font: 800 0.78rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); margin: 0 0 8px; }
+.site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--green); }
+.site-footer .legal { font-size: 0.8rem; margin-top: 10px; }
+
+@media (max-width: 760px) {
+  body { font-size: 16.5px; }
+  main { padding-top: 24px; }
+  .page-hero { grid-template-columns: 1fr; gap: 12px; }
+  .next { grid-template-columns: 1fr; }
+  .shell, .dark-shell { padding: 20px 18px; border-radius: var(--radius-lg); }
+  .site-footer .wrap { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---- the game's pieces -------------------------------------------------------------------------------------- */
+
+.cmd {
+  display: inline-block; font: 16px/1 var(--mc); color: #fff; text-shadow: 2px 2px 0 #3f3f3f; background: rgba(19, 33, 27, 0.84);
+  border: 0; border-radius: 4px; padding: 6px 8px 4px; margin: 0 1px; vertical-align: 1px; cursor: pointer; white-space: nowrap;
+}
+.cmd:hover { background: #13211b; }
+.cmd.copied::after { content: '  copied'; color: #55ff55; }
+
+.gui {
+  display: inline-block; max-width: 100%; background: #c6c6c6;
+  padding: calc(var(--u) * 6) calc(var(--u) * 7) calc(var(--u) * 7);
+  border: var(--u) solid #000; border-radius: calc(var(--u) * 2);
+  box-shadow: inset calc(var(--u) * 2) calc(var(--u) * 2) 0 #fff, inset calc(var(--u) * -2) calc(var(--u) * -2) 0 #555, var(--shadow-sm);
+}
+.gui-title { font: calc(var(--u) * 8) / 1 var(--mc); color: #404040; margin: 0 0 calc(var(--u) * 4) var(--u); }
+.gui-grid { display: grid; grid-template-columns: repeat(9, calc(var(--u) * 18)); }
+
+.slot {
+  position: relative; display: inline-block; flex: none; width: calc(var(--u) * 18); height: calc(var(--u) * 18);
+  background: #8b8b8b; box-shadow: inset var(--u) var(--u) 0 #373737, inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #fff;
+  vertical-align: middle; color: inherit; text-decoration: none;
+}
+.slot img { position: absolute; left: var(--u); top: var(--u); width: calc(var(--u) * 16); height: calc(var(--u) * 16); image-rendering: pixelated; }
+.slot[data-tip], a.slot { cursor: pointer; }
+.slot[data-tip]:hover::after, a.slot:hover::after, .slot:focus-visible::after, .slot.open::after {
+  content: ''; position: absolute; inset: var(--u); background: rgba(255, 255, 255, 0.45);
+}
+.slot:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.slot .count {
+  position: absolute; right: 0; bottom: calc(var(--u) * -1); z-index: 1; pointer-events: none;
+  font: calc(var(--u) * 8) / 1 var(--mc); color: #fff; text-shadow: var(--u) var(--u) 0 #3f3f3f;
+}
+.slot .chance {
+  position: absolute; left: calc(var(--u) * -1); top: calc(var(--u) * -2); z-index: 1; pointer-events: none;
+  font: 12px/1 var(--mc); color: #fff; background: #6a2fd0; padding: 3px 3px 1px; border-radius: 2px;
+}
+.slot.glint::before {
+  content: ''; position: absolute; inset: var(--u); z-index: 1; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 30%, rgba(190, 120, 255, 0.55) 45%, transparent 60%) 0 0 / 300% 100%;
+  animation: glint 3s linear infinite;
+}
+@keyframes glint { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+.slot.highlight { animation: beckon 1.6s ease-in-out infinite; }
+@keyframes beckon { 50% { box-shadow: inset var(--u) var(--u) 0 #373737, inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #fff, 0 0 0 var(--u) #fff, 0 0 18px 4px rgba(255, 255, 255, 0.9); } }
+.slot.empty { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .slot.glint::before, .slot.highlight { animation: none; } }
+
+.mc-tooltip {
+  position: fixed; left: 0; top: 0; z-index: 1000; max-width: min(560px, calc(100vw - 24px)); padding: 6px 8px 5px;
+  background: rgba(16, 0, 16, 0.94); border: 2px solid transparent;
+  border-image: linear-gradient(rgba(80, 0, 255, 0.6), rgba(40, 0, 127, 0.6)) 1;
+  outline: 2px solid rgba(16, 0, 16, 0.94); font: 16px/20px var(--mc); pointer-events: none;
+}
+.mc-tooltip span { text-shadow: 2px 2px 0 var(--shadow); }
+.mc-tooltip .tt-title { margin-bottom: 4px; }
+.mc-tooltip .tt-line { min-height: 20px; }
+
+details.fine { margin-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 12px; }
+details.fine summary { cursor: pointer; font-weight: 700; }
+details.fine ul { margin: 12px 0 0; padding-left: 20px; }
+details.fine li { margin: 0 0 8px; max-width: 43.2em; }
