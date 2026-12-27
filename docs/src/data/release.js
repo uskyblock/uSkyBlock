@@ -29,8 +29,6 @@ export const releaseNotes = { label: 'Release notes', href: 'https://github.com/
 // The first release: Talabrek's Ultimate SkyBlock v0.9.4 on DevBukkit.
 export const firstRelease = '2012-09-28';
 export const firstYear = firstRelease.slice(0, 4);
-// Downloads on every listing plus the GitHub releases (rlf/uSkyBlock and uskyblock/uSkyBlock), about 515,000 in November 2026.
-export const downloads = '500,000+';
 
 // Empty entries drop out, as in the build.
 const versionList = (list) => list.split(',').map((v) => v.trim()).filter(Boolean);

@@ -25,6 +25,11 @@ npx astro preview            # serve the build
   tags (`git fetch --tags`; `fetch-depth: 0` in GitHub Actions) and stops without them. Markdown pages write them as placeholders such as `{minecraft.latest}`, listed in
   `src/lib/release-markdown.js`. Placeholders work in page bodies only, not in frontmatter, link addresses or alt text;
   `npm run check-links` fails on any left in the build.
+- **Downloads** are summed when the site is built (`src/data/downloads.js`): Spigot (resources 66795 and 2280, through
+  Spiget), DevBukkit's project page, Modrinth, Hangar and the GitHub releases of uskyblock/uSkyBlock and rlf/uSkyBlock,
+  shown as the exact total with a "+". A source that does not answer counts with its last-known count from
+  `src/data/downloads.json`, so the build never fails on a platform; raise those counts now and then. Tests and
+  `SITE_OFFLINE=1 npm run build` fetch nothing.
 - **The plugin's files**, read at build time from this repository (`src/data/plugin.js`): `config.yml` (the
   configuration reference, the starter chest, the terraforming, fortress and guardian numbers), `plugin.yml` (the
   permissions), `biomes.yml` (the biomes), `challenges.yml` (the challenge pages, the resources page, the counts on the

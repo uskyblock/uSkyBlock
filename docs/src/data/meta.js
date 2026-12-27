@@ -1,7 +1,8 @@
 // The search snippet of every page: its <title> and meta description, by address. The site frame reads it for each
 // page, and the redirect pages of old addresses carry their target's. Titles without "uSkyBlock" get " · uSkyBlock".
 import { CHALLENGES, RANKS } from './features.js';
-import { downloads, firstYear, minecraft } from './release.js';
+import { firstYear, minecraft } from './release.js';
+import { downloads } from './downloads.js';
 
 const pages = {
   '/': {
