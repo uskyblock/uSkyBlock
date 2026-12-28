@@ -143,7 +143,8 @@ withers, fire and lava flow (`protect-lava`) are protected under `options.protec
 ## Biomes
 
 The biome menu offers the biomes of `plugins/uSkyBlock/biomes.yml`, with their icons, names and descriptions, and
-`/is biome` takes the same keys. A player uses a biome they hold `usb.biome.<name>` for: `usb.use` has
+`/is biome` takes the same keys. A biome from a data pack
+is written with its namespace, in all three places (`terralith:volcanic/crater`). A player uses a biome they hold `usb.biome.<name>` for: `usb.use` has
 `usb.biome.ocean`, the challenges give others, and `usb.biome.*` gives all. New islands start in
 `options.general.defaultBiome` (`ocean`) and their nether islands in `defaultNetherBiome` (`nether_wastes`). Players
 can change the whole island's biome at most once a minute (`options.general.biomeChange`).

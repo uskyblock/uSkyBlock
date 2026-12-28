@@ -3,7 +3,9 @@ package us.talabrek.ultimateskyblock.biome;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import dk.lockfuglsang.minecraft.file.FileUtil;
+import org.bukkit.Keyed;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.block.Biome;
 import org.bukkit.configuration.ConfigurationSection;
@@ -34,8 +36,17 @@ public class BiomeConfig {
         this.gameObjects = gameObjects;
         this.configuredBiomeEntries = loadBiomes();
         this.configuredBiomeKeys = configuredBiomeEntries.stream()
-            .map(entry -> entry.biome().getKey().getKey())
+            .map(entry -> toBiomeId(entry.biome()))
             .toList();
+    }
+
+    /**
+     * The name a biome is stored, shown and permission-checked by: the bare path for vanilla biomes
+     * ({@code ocean}), the full namespaced key for all others ({@code terralith:volcanic/crater}).
+     */
+    public static @NotNull String toBiomeId(@NotNull Keyed biome) {
+        NamespacedKey key = biome.getKey();
+        return NamespacedKey.MINECRAFT.equals(key.getNamespace()) ? key.getKey() : key.toString();
     }
 
     private @NotNull List<BiomeEntry> loadBiomes() {
@@ -61,7 +72,7 @@ public class BiomeConfig {
 
     public @NotNull List<BiomeEntry> getAvailableBiomes(@NotNull Player player) {
         return configuredBiomeEntries.stream()
-            .filter(entry -> player.hasPermission("usb.biome." + entry.biome().getKey().getKey()))
+            .filter(entry -> player.hasPermission("usb.biome." + toBiomeId(entry.biome())))
             .toList();
     }
 

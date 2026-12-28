@@ -86,7 +86,7 @@ public class BiomeCommand extends RequireIslandCommand {
                     number("seconds", cooldown.toSeconds(), PRIMARY));
                 return true;
             }
-            if (!player.hasPermission("usb.biome." + biomeKey.toLowerCase())) {
+            if (!player.hasPermission("usb.biome." + BiomeConfig.toBiomeId(biome))) {
                 sendErrorTr(player, "You do not have permission to change your biome to that type.");
                 return true;
             }
@@ -129,7 +129,7 @@ public class BiomeCommand extends RequireIslandCommand {
             }
 
             scheduler.sync(new SetBiomeTask(plugin, runtimeConfigs, player.getWorld(), minP, maxP, biome, () -> {
-                String biomeName = biome.getKey().getKey();
+                String biomeName = BiomeConfig.toBiomeId(biome);
                 if (changeEntireIslandBiome) {
                     island.setBiome(biome);
                     sendTr(player, "You have changed your island's biome to <biome>", SECONDARY, unparsed("biome", biomeName));
