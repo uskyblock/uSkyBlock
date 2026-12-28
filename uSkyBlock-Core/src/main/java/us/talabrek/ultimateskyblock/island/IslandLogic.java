@@ -309,7 +309,7 @@ public class IslandLogic {
             if (size <= offset) {
                 return Collections.emptyList();
             }
-            return ranks.subList(offset, Math.min(size - offset, length));
+            return ranks.subList(offset, offset + Math.min(size - offset, length));
         }
     }
 
