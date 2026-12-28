@@ -14,6 +14,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import us.talabrek.ultimateskyblock.biome.BiomeConfig;
 import us.talabrek.ultimateskyblock.config.runtime.RuntimeConfig;
 import us.talabrek.ultimateskyblock.config.runtime.RuntimeConfigs;
 import us.talabrek.ultimateskyblock.api.event.island.IslandBanPlayerEvent;
@@ -447,12 +448,12 @@ public class IslandInfo implements us.talabrek.ultimateskyblock.api.IslandInfo {
 
     @Override
     public String getBiomeName() {
-        return getIslandBiome().getKey().getKey();
+        return BiomeConfig.toBiomeId(getIslandBiome());
     }
 
     public void setBiome(@NotNull Biome biome) {
         Validate.notNull(biome, "Biome cannot be null");
-        config.set("general.biome", biome.getKey().getKey());
+        config.set("general.biome", BiomeConfig.toBiomeId(biome));
         save();
     }
 

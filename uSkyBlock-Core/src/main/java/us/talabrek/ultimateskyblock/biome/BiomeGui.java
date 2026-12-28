@@ -99,7 +99,7 @@ public class BiomeGui extends InventoryGui {
         return new InventoryButton()
             .creator((player) -> displayItem)
             .consumer((player, event) -> {
-                player.performCommand("island biome " + biomeEntry.biome().getKey().getKey() + " " + radius);
+                player.performCommand("island biome " + BiomeConfig.toBiomeId(biomeEntry.biome()) + " " + radius);
                 player.closeInventory();
             });
     }
