@@ -31,6 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -111,7 +112,7 @@ public class WorldManager {
      * @param world        World to setup.
      * @param islandHeight Height at which islands will be created.
      */
-    private void setupWorld(@NotNull World world, int islandHeight) {
+    void setupWorld(@NotNull World world, int islandHeight) {
         Validate.notNull(world, "World cannot be null");
 
         if (!runtimeConfigs.current().advanced().manageSpawn()) {
@@ -124,11 +125,37 @@ public class WorldManager {
 
         Location spawnLocation = world.getSpawnLocation();
         if (!LocationUtil.isSafeLocation(spawnLocation)) {
-            // Warn the user why we're doing this, because it's a FAQ on the forums:
-            logger.warning("Spawn location in " + world.getName() + " is considered unsafe. " +
-                "Placing default spawn. This check can be disabled in config.yml, option manageSpawn.");
+            if (isUnbuilt(spawnLocation)) {
+                // Expected on a fresh install, where the sky world is still empty.
+                logger.info("No spawn has been built in " + world.getName() + " yet. " +
+                    "Placing default spawn. This can be disabled in config.yml, option manageSpawn.");
+            } else {
+                // Warn the user why we're doing this, because it's a FAQ on the forums:
+                logger.warning("Spawn location in " + world.getName() + " is considered unsafe. " +
+                    "Placing default spawn. This check can be disabled in config.yml, option manageSpawn.");
+            }
             createSpawn(spawnLocation);
         }
+    }
+
+    /**
+     * Checks whether there are no blocks at all in the chunk of the given {@link Location}.
+     *
+     * @param location Location to check.
+     * @return True if every column of the chunk is empty.
+     */
+    private boolean isUnbuilt(@NotNull Location location) {
+        World world = Objects.requireNonNull(location.getWorld());
+        int minX = location.getBlockX() & ~15;
+        int minZ = location.getBlockZ() & ~15;
+        for (int x = minX; x < minX + 16; x++) {
+            for (int z = minZ; z < minZ + 16; z++) {
+                if (!world.getHighestBlockAt(x, z).getType().isAir()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**

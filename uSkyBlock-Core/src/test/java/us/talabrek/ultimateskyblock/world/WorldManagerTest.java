@@ -1,9 +1,13 @@
 package us.talabrek.ultimateskyblock.world;
 
 import dk.lockfuglsang.minecraft.util.BukkitServerMock;
+import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +36,9 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class WorldManagerTest {
@@ -140,6 +146,57 @@ public class WorldManagerTest {
         assertThat(joined, containsString("/usb chunk regen"));
     }
 
+    @Test
+    public void setupWorldDoesNotWarnWhenSpawnHasNotBeenBuiltYet() {
+        Block air = block(true);
+        Block ground = block(true);
+        World world = spawnWorld(air, ground, air);
+
+        worldManager.setupWorld(world, 150);
+
+        verify(ground).setType(Material.GOLD_BLOCK);
+        assertThat(logHandler.messages(Level.WARNING), is(""));
+        assertThat(logHandler.messages(Level.INFO), containsString("Placing default spawn"));
+    }
+
+    @Test
+    public void setupWorldWarnsWhenExistingSpawnIsUnsafe() {
+        Block air = block(true);
+        Block lava = block(false);
+        World world = spawnWorld(air, lava, lava);
+
+        worldManager.setupWorld(world, 150);
+
+        verify(lava).setType(Material.GOLD_BLOCK);
+        assertThat(logHandler.messages(Level.WARNING), containsString("is considered unsafe"));
+    }
+
+    // Material is mocked: the real isSolid() needs a running server registry
+    private static Block block(boolean isAir) {
+        Material type = mock(Material.class);
+        when(type.isAir()).thenReturn(isAir);
+        Block block = mock(Block.class);
+        when(block.getType()).thenReturn(type);
+        return block;
+    }
+
+    /**
+     * A world with its spawn at 0,150,0: the given spawn block and ground below it, and the same
+     * highest block in every column.
+     */
+    private static World spawnWorld(Block spawn, Block ground, Block highest) {
+        World world = mock(World.class);
+        Location spawnLocation = new Location(world, 0, 150, 0);
+        when(world.getName()).thenReturn("skyworld");
+        when(world.getSpawnLocation()).thenReturn(spawnLocation);
+        when(world.getBlockAt(any(Location.class))).thenReturn(spawn);
+        when(world.getHighestBlockAt(anyInt(), anyInt())).thenReturn(highest);
+        when(spawn.getRelative(BlockFace.DOWN)).thenReturn(ground);
+        when(spawn.getRelative(BlockFace.UP)).thenReturn(spawn);
+        when(ground.getRelative(BlockFace.UP)).thenReturn(spawn);
+        return world;
+    }
+
     private static final class TestLogHandler extends Handler {
         private final List<LogRecord> records = new ArrayList<>();
 
@@ -157,8 +214,12 @@ public class WorldManagerTest {
         }
 
         String severeMessages() {
+            return messages(Level.SEVERE);
+        }
+
+        String messages(Level level) {
             return records.stream()
-                .filter(record -> record.getLevel() == Level.SEVERE)
+                .filter(record -> record.getLevel() == level)
                 .map(LogRecord::getMessage)
                 .collect(Collectors.joining("\n"));
         }
