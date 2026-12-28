@@ -119,7 +119,7 @@ public class AdminIslandCommand extends CompositeCommand {
                         sendErrorTr(sender, "That player does not have an island!");
                         return false;
                     }
-                    Biome biome = plugin.getBiome(args[0]);
+                    Biome biome = plugin.getBiome(args[1]);
                     if (biome == null) {
                         return false;
                     }
