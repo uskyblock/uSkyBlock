@@ -273,6 +273,48 @@ public class SkyBlockMenuTest {
     }
 
     @Test
+    public void leaderCanTogglePermissionInPermissionMenu() {
+        UUID memberId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        when(islandInfo.isLeader(player)).thenReturn(true);
+
+        menu.onClick(permissionClick(memberId));
+
+        verify(islandInfo).togglePerm(memberId, "canToggleLock");
+    }
+
+    @Test
+    public void formerLeaderCannotTogglePermissionInOpenPermissionMenu() {
+        UUID memberId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        when(islandInfo.isLeader(player)).thenReturn(false);
+        InventoryClickEvent event = permissionClick(memberId);
+
+        menu.onClick(event);
+
+        verify(event).setCancelled(true);
+        verify(islandInfo, never()).togglePerm(any(UUID.class), anyString());
+        verify(player, times(1)).openInventory(nullable(Inventory.class));
+    }
+
+    private InventoryClickEvent permissionClick(UUID memberId) {
+        PlayerDB playerDB = mock(PlayerDB.class);
+        when(plugin.getPlayerDB()).thenReturn(playerDB);
+        when(playerDB.getName(memberId)).thenReturn("member");
+        PlayerProfile profile = mock(PlayerProfile.class);
+        when(profile.getUniqueId()).thenReturn(memberId);
+        SkullMeta headMeta = mock(SkullMeta.class);
+        when(headMeta.getOwnerProfile()).thenReturn(profile);
+        when(server.getItemFactory().getItemMeta(Material.PLAYER_HEAD)).thenReturn(headMeta);
+        captureMenuItems();
+        InventoryClickEvent event = click("member [" + trLegacy("Permissions") + "]", 9, 3, Material.IRON_BARS);
+        ItemStack head = mock(ItemStack.class);
+        when(head.getType()).thenReturn(Material.PLAYER_HEAD);
+        when(head.getItemMeta()).thenReturn(headMeta);
+        Inventory inventory = event.getInventory();
+        when(inventory.getItem(1)).thenReturn(head);
+        return event;
+    }
+
+    @Test
     public void doubleClickOnLeaveRunsOnlyTheFirstPress() {
         MutableClock clock = new MutableClock(Instant.EPOCH);
         MenuEvents menuEvents = new MenuEvents(menu, new DoubleClickGuard(clock));

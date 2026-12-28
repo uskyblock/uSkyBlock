@@ -1052,8 +1052,9 @@ public class SkyBlockMenu {
             return;
         }
         IslandInfo islandInfo = plugin.getIslandInfo(p);
-        if (!plugin.getIslandInfo(p).isLeader(p)) {
+        if (!islandInfo.isLeader(p)) {
             p.openInventory(displayPartyGUI(p));
+            return;
         }
         String[] playerPerm = inventoryName.split(" ");
         String name = playerPerm[0];
