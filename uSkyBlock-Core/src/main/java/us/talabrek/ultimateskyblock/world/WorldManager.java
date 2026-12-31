@@ -26,11 +26,13 @@ import us.talabrek.ultimateskyblock.uSkyBlock;
 import us.talabrek.ultimateskyblock.util.LocationUtil;
 import us.talabrek.ultimateskyblock.util.Scheduler;
 
+import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -58,13 +60,25 @@ public class WorldManager {
         @NotNull HookManager hookManager,
         @NotNull Scheduler scheduler
     ) {
+        // Both files resolve against the process working directory, same as the server's own lookup
+        this(plugin, logger, runtimeConfigs, hookManager, scheduler,
+            new GeneratorMapping(Path.of("bukkit.yml"), Path.of("config", "paper-global.yml"), logger));
+    }
+
+    WorldManager(
+        @NotNull uSkyBlock plugin,
+        @NotNull Logger logger,
+        @NotNull RuntimeConfigs runtimeConfigs,
+        @NotNull HookManager hookManager,
+        @NotNull Scheduler scheduler,
+        @NotNull GeneratorMapping generatorMapping
+    ) {
         this.schematicPath = plugin.getDataFolder().toPath().resolve("schematics").resolve("spawn.schem");
         this.hookManager = hookManager;
         this.runtimeConfigs = runtimeConfigs;
         this.logger = logger;
         this.scheduler = scheduler;
-        // Both files resolve against the process working directory, same as the server's own lookup
-        this.generatorMapping = new GeneratorMapping(Path.of("bukkit.yml"), Path.of("config", "paper-global.yml"), logger);
+        this.generatorMapping = generatorMapping;
     }
 
     /**
@@ -110,8 +124,9 @@ public class WorldManager {
      *
      * @param world        World to setup.
      * @param islandHeight Height at which islands will be created.
+     * @param newlyCreated True if the world was just created on this startup.
      */
-    private void setupWorld(@NotNull World world, int islandHeight) {
+    private void setupWorld(@NotNull World world, int islandHeight, boolean newlyCreated) {
         Validate.notNull(world, "World cannot be null");
 
         if (!runtimeConfigs.current().advanced().manageSpawn()) {
@@ -124,9 +139,13 @@ public class WorldManager {
 
         Location spawnLocation = world.getSpawnLocation();
         if (!LocationUtil.isSafeLocation(spawnLocation)) {
-            // Warn the user why we're doing this, because it's a FAQ on the forums:
-            logger.warning("Spawn location in " + world.getName() + " is considered unsafe. " +
-                "Placing default spawn. This check can be disabled in config.yml, option manageSpawn.");
+            if (newlyCreated) {
+                logger.info("Placing default spawn in newly created world " + world.getName() + ".");
+            } else {
+                // Warn the user why we're doing this, because it's a FAQ on the forums:
+                logger.warning("Spawn location in " + world.getName() + " is considered unsafe. " +
+                    "Placing default spawn. This check can be disabled in config.yml, option manageSpawn.");
+            }
             createSpawn(spawnLocation);
         }
     }
@@ -266,6 +285,90 @@ public class WorldManager {
     }
 
     /**
+     * Checks whether a world with the given name already has saved data on disk, supporting both the
+     * classic Bukkit/Spigot layout ({@code <worldContainer>/<worldName>}) and Paper 26.1+'s vanilla
+     * dimension layout ({@code <mainWorld>/dimensions/minecraft/<key>}).
+     *
+     * @param worldName Name of the world to check.
+     * @return True if saved world data already exists on disk, false otherwise.
+     */
+    static boolean worldExistsOnDisk(@NotNull String worldName) {
+        File worldContainer = Bukkit.getWorldContainer();
+        if (worldContainer != null && hasWorldData(worldContainer.toPath().resolve(worldName))) {
+            return true;
+        }
+
+        Path dimensionsDir = findDimensionsDir();
+        if (dimensionsDir != null) {
+            String key = dimensionKey(worldName);
+            if (hasWorldData(dimensionsDir.resolve("minecraft").resolve(key))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static @Nullable Path findDimensionsDir() {
+        List<World> worlds = Bukkit.getWorlds();
+        if (worlds == null) {
+            return null;
+        }
+        for (World loaded : worlds) {
+            if (loaded == null) {
+                continue;
+            }
+            File folder = loaded.getWorldFolder();
+            if (folder == null) {
+                continue;
+            }
+            Path path = folder.toPath();
+            Path nested = path.resolve("dimensions");
+            if (Files.isDirectory(nested)) {
+                return nested;
+            }
+            Path namespaceDir = path.getParent();
+            Path parent = namespaceDir != null ? namespaceDir.getParent() : null;
+            if (parent != null && parent.getFileName() != null
+                && "dimensions".equals(parent.getFileName().toString())
+                && Files.isDirectory(parent)) {
+                return parent;
+            }
+        }
+        return null;
+    }
+
+    private static @NotNull String dimensionKey(@NotNull String worldName) {
+        List<World> worlds = Bukkit.getWorlds();
+        if (worlds != null && !worlds.isEmpty()) {
+            World mainWorld = worlds.get(0);
+            if (mainWorld != null && mainWorld.getName() != null) {
+                String mainLevelName = mainWorld.getName();
+                if (worldName.equals(mainLevelName)) {
+                    return "overworld";
+                }
+                if (worldName.equals(mainLevelName + "_nether")) {
+                    return "the_nether";
+                }
+                if (worldName.equals(mainLevelName + "_the_end")) {
+                    return "the_end";
+                }
+            }
+        }
+        return worldName.toLowerCase(Locale.ENGLISH).replace(' ', '_');
+    }
+
+    private static boolean hasWorldData(@NotNull Path worldDir) {
+        if (!Files.isDirectory(worldDir)) {
+            return false;
+        }
+        return Files.exists(worldDir.resolve("level.dat"))
+            || Files.exists(worldDir.resolve("uid.dat"))
+            || Files.isDirectory(worldDir.resolve("region"))
+            || Files.isDirectory(worldDir.resolve("data"))
+            || Files.isDirectory(worldDir.resolve("DIM-1"));
+    }
+
+    /**
      * Gets the skyblock island {@link World}. Creates and/or imports the world if necessary.
      *
      * @return Skyblock island world.
@@ -276,9 +379,11 @@ public class WorldManager {
             String worldName = runtimeConfigs.current().general().worldName();
             skyBlockWorld = Bukkit.getWorld(worldName);
             ChunkGenerator skyGenerator = getOverworldGenerator();
+            boolean newlyCreated = false;
             if (skyBlockWorld == null
                 || skyBlockWorld.canGenerateStructures()
                 || !hasExpectedGenerator(skyBlockWorld, skyGenerator)) {
+                newlyCreated = skyBlockWorld == null && !worldExistsOnDisk(worldName);
                 skyBlockWorld = WorldCreator
                     .name(worldName)
                     .type(WorldType.NORMAL)
@@ -293,7 +398,7 @@ public class WorldManager {
                 warnWrongGenerator(skyBlockWorld);
             }
 
-            scheduleOverworldSetup(skyBlockWorld);
+            scheduleOverworldSetup(skyBlockWorld, newlyCreated);
         }
 
         return skyBlockWorld;
@@ -313,14 +418,16 @@ public class WorldManager {
         }
 
         if (skyBlockNetherWorld == null) {
-            String worldName = runtimeConfig.general().worldName();
-            skyBlockNetherWorld = Bukkit.getWorld(worldName + "_nether");
+            String netherWorldName = runtimeConfig.general().worldName() + "_nether";
+            skyBlockNetherWorld = Bukkit.getWorld(netherWorldName);
             ChunkGenerator skyGenerator = getNetherGenerator();
+            boolean newlyCreated = false;
             if (skyBlockNetherWorld == null
                 || skyBlockNetherWorld.canGenerateStructures()
                 || !hasExpectedGenerator(skyBlockNetherWorld, skyGenerator)) {
+                newlyCreated = skyBlockNetherWorld == null && !worldExistsOnDisk(netherWorldName);
                 skyBlockNetherWorld = WorldCreator
-                    .name(worldName + "_nether")
+                    .name(netherWorldName)
                     .type(WorldType.NORMAL)
                     .generateStructures(false)
                     .environment(World.Environment.NETHER)
@@ -333,7 +440,7 @@ public class WorldManager {
                 warnWrongGenerator(skyBlockNetherWorld);
             }
 
-            scheduleNetherSetup(skyBlockNetherWorld);
+            scheduleNetherSetup(skyBlockNetherWorld, newlyCreated);
         }
 
         return skyBlockNetherWorld;
@@ -368,20 +475,20 @@ public class WorldManager {
         return netherWorld != null && world.getName().equalsIgnoreCase(netherWorld.getName());
     }
 
-    private void scheduleOverworldSetup(@NotNull World world) {
+    private void scheduleOverworldSetup(@NotNull World world, boolean newlyCreated) {
         scheduler.sync(() -> {
             generatorMapping.ensureMapping(world.getName());
             hookManager.getWorldHook().ifPresent(hook -> hook.registerOverworld(world));
-            setupWorld(world, runtimeConfigs.current().island().height());
+            setupWorld(world, runtimeConfigs.current().island().height(), newlyCreated);
         });
     }
 
-    private void scheduleNetherSetup(@NotNull World world) {
+    private void scheduleNetherSetup(@NotNull World world, boolean newlyCreated) {
         scheduler.sync(() -> {
             generatorMapping.ensureMapping(world.getName());
             hookManager.getWorldHook().ifPresent(hook -> hook.registerNetherworld(world));
             hookManager.getInventorySyncHook().ifPresent(hook -> hook.linkNetherInventory(getWorld(), world));
-            setupWorld(world, runtimeConfigs.current().island().height() / 2);
+            setupWorld(world, runtimeConfigs.current().island().height() / 2, newlyCreated);
         });
     }
 
